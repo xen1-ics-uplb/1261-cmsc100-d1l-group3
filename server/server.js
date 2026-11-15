@@ -6,6 +6,7 @@ const connectDB = require("./config/db");
 const productRoutes = require("./routes/productRoutes");
 const userRoutes = require("./routes/userRoutes");
 const authRoutes = require("./routes/authRoutes");
+const cartRoutes = require("./routes/cartRoutes");
 
 // APP SETUP ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const PORT = 5000;
@@ -18,6 +19,7 @@ app.get("/api/status", (req, res) => res.json({ message: "API is running." }));
 app.use("/api/products", productRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/cart", cartRoutes);
 
 // SERVER STARTUP +++++++++++++++++++++++++++++++++++++++++++++++++++++
 
