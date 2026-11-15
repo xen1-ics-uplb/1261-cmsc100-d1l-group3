@@ -5,6 +5,7 @@ const express = require("express");
 const connectDB = require("./config/db");
 const productRoutes = require("./routes/productRoutes");
 const userRoutes = require("./routes/userRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 // APP SETUP ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const PORT = 5000;
@@ -16,6 +17,7 @@ app.use(express.json()); // reads JSON request bodies into req.body
 app.get("/api/status", (req, res) => res.json({ message: "API is running." }));
 app.use("/api/products", productRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/auth", authRoutes);
 
 // SERVER STARTUP +++++++++++++++++++++++++++++++++++++++++++++++++++++
 
