@@ -56,4 +56,4 @@ function requireCustomer(req, res, next) {
 }
 
 // EXPORT +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-module.exports = { requireAuth, requireCustomer, requireMerchant };
+module.exports = { requireAuth, requireCustomer };
