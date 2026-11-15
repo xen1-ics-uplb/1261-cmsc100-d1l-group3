@@ -1,0 +1,105 @@
+// IMPORTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const Cart = require("../models/Cart");
+const Order = require("../models/Order");
+
+// CONTROLLER FUNCTIONS +++++++++++++++++++++++++++++++++++++++++++++++
+
+/**
+ * checkout
+ * Turns the signed-in customer's cart into orders, one per product (customer screens 4.1 → 5).
+ * Cash on delivery is the only payment method, so there are no payment fields.
+ * @param {Request} req - req.user is set by requireAuth
+ * @param {Response} res
+ * Reads/assumes: stock is NOT changed here; it only goes down when the merchant confirms.
+ *                Each order saves the current price as priceAtOrder.
+ * Returns: 201 { message, orders } on success, and the cart is emptied;
+ *          400 { message } if the cart is empty or an item is more than the current stock;
+ *          500 on a database error.
+ */
+async function checkout(req, res) {
+  try {
+    const cart = await Cart.findOne({ email: req.user.email }).populate("items.productId");
+    const items = cart ? cart.items.filter((item) => item.productId) : [];
+
+    if (items.length === 0) {
+      return res.status(400).json({ message: "Your cart is empty." });
+    }
+
+    for (const item of items) {
+      if (item.quantity > item.productId.productQuantity) {
+        return res.status(400).json({
+          message: `Only ${item.productId.productQuantity} ${item.productId.unit} of ${item.productId.productName} left. Update your cart.`,
+        });
+      }
+    }
+
+    const time = new Date().toTimeString().slice(0, 5); // "HH:MM"
+    const orders = await Order.insertMany(
+      items.map((item) => ({
+        productId: item.productId._id,
+        orderQuantity: item.quantity,
+        orderStatus: 0, // Pending
+        email: req.user.email,
+        time,
+        priceAtOrder: item.productId.price,
+      }))
+    );
+
+    cart.items = [];
+    await cart.save();
+
+    res.status(201).json({ message: "Order placed. Pay cash on delivery once the DA confirms.", orders });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+}
+
+/**
+ * getMyOrders
+ * Lists the signed-in customer's orders, newest first (customer screen 5).
+ * @param {Request} req - req.user is set by requireAuth
+ * @param {Response} res
+ * Returns: 200 with the orders, each with its product's name and unit; 500 on a database error.
+ */
+async function getMyOrders(req, res) {
+  try {
+    const orders = await Order.find({ email: req.user.email })
+      .populate("productId", "productName unit")
+      .sort({ dateOrdered: -1 });
+    res.json(orders);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+}
+
+/**
+ * cancelOrder
+ * Cancels one of the customer's own orders, only while it's still Pending (customer screens 5.1 → 5.2).
+ * @param {Request} req - params { id }; req.user is set by requireAuth
+ * @param {Response} res
+ * Reads/assumes: the update only matches a Pending order owned by this customer, so it can't
+ *                cancel an order the merchant confirmed at the same moment.
+ * Returns: 200 { message, order } on success;
+ *          400 { message } if the order is no longer Pending, or the id is invalid;
+ *          404 { message } if the order doesn't exist or isn't this customer's.
+ */
+async function cancelOrder(req, res) {
+  try {
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, email: req.user.email, orderStatus: 0 },
+      { orderStatus: 2 }, // Canceled
+      { returnDocument: "after" }
+    );
+
+    if (order) return res.json({ message: "Order canceled.", order });
+
+    const exists = await Order.exists({ _id: req.params.id, email: req.user.email });
+    if (!exists) return res.status(404).json({ message: "Order not found." });
+    res.status(400).json({ message: "Only pending orders can be canceled." });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+}
+
+// EXPORT +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+module.exports = { checkout, getMyOrders, cancelOrder };

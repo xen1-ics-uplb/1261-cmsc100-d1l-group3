@@ -7,6 +7,7 @@ const productRoutes = require("./routes/productRoutes");
 const userRoutes = require("./routes/userRoutes");
 const authRoutes = require("./routes/authRoutes");
 const cartRoutes = require("./routes/cartRoutes");
+const customerOrderRoutes = require("./routes/customerOrderRoutes");
 
 // APP SETUP ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const PORT = 5000;
@@ -20,7 +21,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/cart", cartRoutes);
-
+app.use("/api/orders", customerOrderRoutes);
 // SERVER STARTUP +++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 /**
