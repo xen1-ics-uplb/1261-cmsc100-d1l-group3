@@ -1,3 +1,5 @@
+require("dotenv").config(); // loads JWT_SECRET from .env
+
 // IMPORTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const express = require("express");
 const connectDB = require("./config/db");
