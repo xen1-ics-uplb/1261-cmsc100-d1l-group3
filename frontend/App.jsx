@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+// Customer pages
 import Landing from "./pages/customer/Landing";
 import SignUp from "./pages/customer/SignUp";
 import SignIn from "./pages/customer/SignIn";
@@ -7,6 +8,16 @@ import Shop from "./pages/customer/Shop";
 import CartPage from "./pages/customer/CartPage";
 import MyOrders from "./pages/customer/MyOrders";
 
+// Merchant pages
+import MerchantSignIn from "./pages/merchant/MerchantSignIn";
+import Products from "./pages/merchant/Products";
+import Orders from "./pages/merchant/Orders";
+import Users from "./pages/merchant/Users";
+
+// Shared layout
+import MerchantLayout from "./components/layouts/MerchantLayout";
+
+// Mock data
 import {
   mockProducts,
   mockOrders,
@@ -19,8 +30,8 @@ function App() {
   const [currentPage, setCurrentPage] = useState("landing");
 
   const [products, setProducts] = useState(mockProducts);
-  const [users, setUsers] = useState(mockUsers);
   const [orders, setOrders] = useState(mockOrders);
+  const [users, setUsers] = useState(mockUsers);
 
   const [currentUser, setCurrentUser] = useState(null);
   const [cartItems, setCartItems] = useState([]);
@@ -34,12 +45,28 @@ function App() {
       return;
     }
 
-    if (
-      ["shop", "cart", "my-orders"].includes(page) &&
-      !currentUser
-    ) {
-      setCurrentPage("signin");
-      return;
+    const customerPages = ["shop", "cart", "my-orders"];
+
+    const merchantPages = [
+      "dashboard",
+      "products",
+      "orders",
+      "users",
+      "sales-report"
+    ];
+
+    if (customerPages.includes(page)) {
+      if (!currentUser || currentUser.userType !== "customer") {
+        setCurrentPage("signin");
+        return;
+      }
+    }
+
+    if (merchantPages.includes(page)) {
+      if (!currentUser || currentUser.userType !== "merchant") {
+        setCurrentPage("merchant-signin");
+        return;
+      }
     }
 
     setCurrentPage(page);
@@ -58,12 +85,10 @@ function App() {
     }
 
     const userToAdd = {
+      ...newUser,
       _id: "mock-user-" + Date.now(),
-      firstName: newUser.firstName,
-      middleName: newUser.middleName || "",
-      lastName: newUser.lastName,
-      userType: "customer",
-      email: email
+      email: email,
+      userType: "customer"
     };
 
     setUsers((currentUsers) => [
@@ -94,6 +119,27 @@ function App() {
     return true;
   }
 
+  // Merchant sign in
+  function handleMerchantSignIn(formData) {
+    const email = formData.email.trim().toLowerCase();
+
+    const foundUser = users.find(
+      (user) =>
+        user.email.toLowerCase() === email &&
+        user.userType === "merchant"
+    );
+
+    if (!foundUser) {
+      return false;
+    }
+
+    setCurrentUser(foundUser);
+    setCartItems([]);
+    setCurrentPage("products");
+
+    return true;
+  }
+
   // Add product to cart
   function handleAddToCart(product) {
     setCartItems((currentItems) => {
@@ -101,11 +147,11 @@ function App() {
         (item) => item._id === product._id
       );
 
-      const currentQuantity = existingItem
+      const quantity = existingItem
         ? existingItem.orderQuantity
         : 0;
 
-      if (currentQuantity >= product.productQuantity) {
+      if (quantity >= product.productQuantity) {
         return currentItems;
       }
 
@@ -122,10 +168,7 @@ function App() {
 
       return [
         ...currentItems,
-        {
-          ...product,
-          orderQuantity: 1
-        }
+        { ...product, orderQuantity: 1 }
       ];
     });
   }
@@ -139,7 +182,7 @@ function App() {
     );
   }
 
-  // Place order
+  // Place customer order
   function handlePlaceOrder(newOrders) {
     const savedOrders = newOrders.map((order, index) => ({
       ...order,
@@ -151,7 +194,6 @@ function App() {
       ...currentOrders
     ]);
 
-    // Update available product quantities
     setProducts((currentProducts) =>
       currentProducts.map((product) => {
         const orderedItem = newOrders.find(
@@ -200,20 +242,71 @@ function App() {
     );
   }
 
+  // Add merchant product
+  function handleAddProduct(productData) {
+    const newProduct = {
+      ...productData,
+      _id: "mock-product-" + Date.now()
+    };
 
-  // Calculate total cart quantity
+    setProducts((currentProducts) => [
+      ...currentProducts,
+      newProduct
+    ]);
+  }
+
+  // Edit merchant product
+  function handleEditProduct(productId, productData) {
+    setProducts((currentProducts) =>
+      currentProducts.map((product) =>
+        product._id === productId
+          ? { ...product, ...productData }
+          : product
+      )
+    );
+  }
+
+  // Confirm pending order
+  function handleConfirmOrder(selectedOrder) {
+    if (selectedOrder.orderStatus !== 0) {
+      return;
+    }
+
+    setOrders((currentOrders) =>
+      currentOrders.map((order) =>
+        order._id === selectedOrder._id
+          ? { ...order, orderStatus: 1 }
+          : order
+      )
+    );
+  }
+
+  // Promote customer to merchant
+  function handlePromoteUser(selectedUser) {
+    if (selectedUser.userType !== "customer") {
+      return;
+    }
+
+    setUsers((currentUsers) =>
+      currentUsers.map((user) =>
+        user._id === selectedUser._id
+          ? { ...user, userType: "merchant" }
+          : user
+      )
+    );
+  }
+
   const cartCount = cartItems.reduce(
     (total, item) => total + item.orderQuantity,
     0
   );
 
-  // Customer page navigation
+  // Landing
   if (currentPage === "landing") {
-    return (
-      <Landing onNavigate={handleNavigate} />
-    );
+    return <Landing onNavigate={handleNavigate} />;
   }
 
+  // Customer registration
   if (currentPage === "signup") {
     return (
       <SignUp
@@ -223,6 +316,7 @@ function App() {
     );
   }
 
+  // Customer sign in
   if (currentPage === "signin") {
     return (
       <SignIn
@@ -232,6 +326,17 @@ function App() {
     );
   }
 
+  // Merchant sign in
+  if (currentPage === "merchant-signin") {
+    return (
+      <MerchantSignIn
+        onNavigate={handleNavigate}
+        onSignIn={handleMerchantSignIn}
+      />
+    );
+  }
+
+  // Customer Shop
   if (currentPage === "shop") {
     return (
       <Shop
@@ -243,6 +348,7 @@ function App() {
     );
   }
 
+  // Customer Cart
   if (currentPage === "cart") {
     return (
       <CartPage
@@ -255,6 +361,7 @@ function App() {
     );
   }
 
+  // Customer My Orders
   if (currentPage === "my-orders") {
     return (
       <MyOrders
@@ -269,17 +376,59 @@ function App() {
     );
   }
 
-  if (currentPage === "merchant-signin") {
+  // Merchant Products
+  if (currentPage === "products") {
     return (
-      <div className="auth-page">
-        <div className="auth-container">
-          <h2>Merchant Sign In</h2>
-          <p>Merchant pages will be implemented in Commit 4.</p>
-          <button onClick={() => handleNavigate("landing")}>
-            Back
-          </button>
-        </div>
-      </div>
+      <Products
+        products={products}
+        onAddProduct={handleAddProduct}
+        onEditProduct={handleEditProduct}
+        onNavigate={handleNavigate}
+      />
+    );
+  }
+
+  // Merchant Orders
+  if (currentPage === "orders") {
+    return (
+      <Orders
+        orders={orders}
+        products={products}
+        onConfirmOrder={handleConfirmOrder}
+        onNavigate={handleNavigate}
+      />
+    );
+  }
+
+  // Merchant Users
+  if (currentPage === "users") {
+    return (
+      <Users
+        users={users}
+        onPromoteUser={handlePromoteUser}
+        onNavigate={handleNavigate}
+      />
+    );
+  }
+
+  // Dashboard and reports will be implemented in Commit 5
+  if (
+    currentPage === "dashboard" ||
+    currentPage === "sales-report"
+  ) {
+    return (
+      <MerchantLayout
+        activePage={currentPage}
+        onNavigate={handleNavigate}
+      >
+        <h1>
+          {currentPage === "dashboard"
+            ? "Dashboard"
+            : "Sales Report"}
+        </h1>
+
+        <p>This page will be completed in Commit 5.</p>
+      </MerchantLayout>
     );
   }
 
