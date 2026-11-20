@@ -1,7 +1,7 @@
 import NavButton from "./NavButton";
 
 function Header({ activeCategory, onCategoryChange }) {
-  const categories = ["Vegetables", "Fruits", "Poultry"];
+  const categories = ["All", "Crops", "Poultry"];
 
   return (
     <header className="store-header">

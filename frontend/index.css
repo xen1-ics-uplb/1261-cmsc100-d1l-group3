@@ -1,3 +1,27 @@
+:root {
+  /* Main colors */
+  --color-primary: #244b35;
+  --color-secondary: #dce8d8;
+
+  /* Background colors */
+  --color-background: #f7f5ef;
+  --color-surface: #ffffff;
+
+  /* Text colors */
+  --color-text: #29251f;
+  --color-muted: #746f68;
+
+  /* Borders and buttons */
+  --color-border: #d8d2c8;
+  --color-button: #2b241e;
+  --color-button-text: #ffffff;
+
+  /* Status colors */
+  --color-success: #d9edcf;
+  --color-warning: #f6e7b2;
+  --color-danger: #f2d1cb;
+}
+
 * {
   box-sizing: border-box;
 }

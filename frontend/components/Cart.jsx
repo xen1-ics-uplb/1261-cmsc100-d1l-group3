@@ -1,8 +1,13 @@
-import CartItem from "./CartItem";
+import CartItem from "./cartItem";
 
 function Cart({ items, onRemove }) {
   const totalItems = items.reduce(
-    (total, item) => total + item.quantity,
+    (total, item) => total + item.orderQuantity,
+    0
+  );
+
+  const totalPrice = items.reduce(
+    (total, item) => total + item.price * item.orderQuantity,
     0
   );
 
@@ -11,12 +16,14 @@ function Cart({ items, onRemove }) {
       <h2>Shopping cart (Total: {totalItems})</h2>
 
       {items.length === 0 ? (
-        <p className="empty-cart">There is nothing in the cart, please add more.</p>
+        <p className="empty-cart">
+          There is nothing in the cart, please add more.
+        </p>
       ) : (
         <div className="cart-list">
           {items.map((item) => (
             <CartItem
-              key={item.id}
+              key={item._id}
               item={item}
               onRemove={onRemove}
             />
@@ -25,13 +32,7 @@ function Cart({ items, onRemove }) {
       )}
 
       <p className="cart-total">
-        Total price: ₱
-        {items
-          .reduce(
-            (total, item) => total + item.price * item.quantity,
-            0
-          )
-          .toLocaleString("en-PH")}
+        Total price: ₱{totalPrice.toLocaleString("en-PH")}
       </p>
     </aside>
   );

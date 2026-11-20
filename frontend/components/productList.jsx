@@ -1,4 +1,4 @@
-import ProductCard from "./ProductCard";
+import ProductCard from "./productCard";
 
 function ProductList({ products, onAddToCart }) {
   return (
@@ -9,7 +9,7 @@ function ProductList({ products, onAddToCart }) {
         {products.length > 0 ? (
           products.map((product) => (
             <ProductCard
-              key={product.id}
+              key={product._id}
               product={product}
               onAddToCart={onAddToCart}
             />
