@@ -2,6 +2,7 @@ import { useState } from "react";
 import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
 import Toast from "../../components/common/Toast";
+import { signIn } from "../../services/client";
 
 function MerchantSignIn({ onNavigate, onSignIn }) {
   const [formData, setFormData] = useState({
@@ -18,13 +19,13 @@ function MerchantSignIn({ onNavigate, onSignIn }) {
     });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    const success = onSignIn(formData);
+    const error = await onSignIn(formData);
 
-    if (!success) {
-      setMessage("Merchant account not found.");
+    if (error) {
+      setMessage(error);
     }
   }
 
