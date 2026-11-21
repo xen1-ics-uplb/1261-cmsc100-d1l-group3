@@ -7,6 +7,7 @@ const {
   updateProduct,
   deleteProduct,
 } = require("../controllers/productController");
+const { requireAuth, requireMerchant } = require("../middleware/auth");
 
 // ROUTES +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -23,9 +24,9 @@ const router = express.Router();
 
 router.get("/", getProducts);
 router.get("/:id", getProduct);
-router.post("/", addProduct);
-router.put("/:id", updateProduct);
-router.delete("/:id", deleteProduct);
+router.post("/", requireAuth, requireMerchant, addProduct); //Auth requirement
+router.put("/:id", requireAuth, requireMerchant, updateProduct);
+router.delete("/:id", requireAuth, requireMerchant, deleteProduct);
 
 // EXPORT +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 module.exports = router;
