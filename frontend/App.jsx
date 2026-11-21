@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { signIn, signUp, api, hasToken, clearToken } from "./services/client";
+import { getProducts } from "./services/shop";
 
 // Customer pages
 import Landing from "./pages/customer/Landing";
@@ -35,9 +37,23 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [cartItems, setCartItems] = useState([]);
 
+  // Restore the session after a page refresh
+  useEffect(() => {
+    if (!hasToken()) return;
+
+    api("/auth/me")
+      .then((user) => {
+        setCurrentUser(user);
+        setCurrentPage(user.userType === "merchant" ? "dashboard" : "shop");
+      })
+      .catch(() => clearToken());
+      getProducts().then(console.log).catch(console.error);
+  }, []);
+
   // Page navigation
   function handleNavigate(page) {
     if (page === "logout") {
+      clearToken();
       setCurrentUser(null);
       setCartItems([]);
       setCurrentPage("landing");
@@ -72,73 +88,41 @@ function App() {
   }
 
   // Customer registration
-  function handleSignUp(newUser) {
-    const email = newUser.email.trim().toLowerCase();
-
-    const existingUser = users.find(
-      (user) => user.email.toLowerCase() === email
-    );
-
-    if (existingUser) {
-      return false;
+  // Customer registration
+  async function handleSignUp(newUser) {
+    try {
+      await signUp(newUser);
+      return null;
+    } catch (err) {
+      return err.message;
     }
-
-    const userToAdd = {
-      ...newUser,
-      _id: "mock-user-" + Date.now(),
-      email: email,
-      userType: "customer"
-    };
-
-    setUsers((currentUsers) => [
-      ...currentUsers,
-      userToAdd
-    ]);
-
-    return true;
   }
 
   // Customer sign in
-  function handleSignIn(formData) {
-    const email = formData.email.trim().toLowerCase();
-
-    const foundUser = users.find(
-      (user) =>
-        user.email.toLowerCase() === email &&
-        user.userType === "customer"
-    );
-
-    if (!foundUser) {
-      return false;
+  async function handleSignIn(formData) {
+    try {
+      const user = await signIn(formData.email, formData.password, "customer");
+      setCurrentUser(user);
+      setCurrentPage("shop");
+      return null;
+    } catch (err) {
+      return err.message;
     }
-
-    setCurrentUser(foundUser);
-    setCurrentPage("shop");
-
-    return true;
   }
 
   // Merchant sign in
-  function handleMerchantSignIn(formData) {
-    const email = formData.email.trim().toLowerCase();
-
-    const foundUser = users.find(
-      (user) =>
-        user.email.toLowerCase() === email &&
-        user.userType === "merchant"
-    );
-
-    if (!foundUser) {
-      return false;
+  async function handleMerchantSignIn(formData) {
+    try {
+      const user = await signIn(formData.email, formData.password, "merchant");
+      setCurrentUser(user);
+      setCartItems([]);
+      setCurrentPage("dashboard");
+      return null;
+    } catch (err) {
+      return err.message;
     }
-
-    setCurrentUser(foundUser);
-    setCartItems([]);
-    setCurrentPage("dashboard");
-
-    return true;
   }
-
+  
   // Add product to cart
   function handleAddToCart(product) {
     setCartItems((currentItems) => {
