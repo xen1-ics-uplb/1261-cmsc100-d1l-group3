@@ -1,3 +1,8 @@
+// vite.config.js
 import { defineConfig } from "vite";
 
-export default defineConfig({});
+export default defineConfig({
+    server: {
+        proxy: { "/api": "http://localhost:5000" },
+    },
+});
