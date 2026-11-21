@@ -77,6 +77,9 @@ async function register(req, res) {
 
     res.status(201).json({ token: createToken(user), user: publicUser(user) });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: "Email already registered. "});
+    }
     res.status(500).json({ message: err.message });
   }
 }
