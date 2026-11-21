@@ -15,7 +15,7 @@ const userSchema = new mongoose.Schema({
   middleName: { type: String },
   lastName: { type: String, required: true },
   userType: { type: String, enum: ["customer", "merchant"], default: "customer" },
-  email: { type: String, required: true, unique: true },
+  email: { type: String, required: true, unique: true , lowercase: true, trim: true },
   password: { type: String, required: true },
 });
 
