@@ -1,102 +1,30 @@
-// IMPORTS ++++++++++++++++++++++++++++++++++++++++++++++
-const Cart = require("../models/Cart");
+// IMPORTS +++++++++++++++++++++++++++++++++++++++++++++
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 
-// CONTROLLER FUNCTIONS +++++++++++++++++++++++++++++++++
-
-/** Pending orders become completed or cancelled
-** extraFilter lets callers restrict it further (e.g. only this customer's orders).
-** Canceling puts the quantity back in stock. Returns the updated order, or null if
-** the order doesn't exist, isn't pending, or didn't match extraFilter.
-**/
-
-async function changeStatus(orderId, newStatus, extraFilter = {}) {
-    const order = await Order.findOneAndUpdate(
-        { _id: orderId, orderStatus: 0, ...extraFilter },
-        { orderStatus: newStatus },
-        { returnDocument: "after" }
-    );
-    if (order && newStatus === 2) {
-        await Product.updateOne(
-            { _id: order.productId },
-            { $inc: { productQuantity: order.orderQuantity } }
-        );
-    }
-    return order;
-}
+// CONTROLLER FUNCTIONS +++++++++++++++++++++++++++++++
 
 /**
- * checkout
- * Turns the customer's cart into Pending orders (one per cart item).
- * Prices come from the database, never from the request.
- * Returns: 201 with the new orders; 400 if the cart is empty;
- *          409 if any item lacks stock (nothing is ordered).
- */
-async function checkout(req, res) {
-    try {
-        const cart = await Cart.findOne({ email: req.user.email });
-        if (!cart || cart.items.length === 0)
-            return res.status(400).json({ message: "Your cart is empty." });
-
-        const reserved = [];
-        const undo = () =>
-            Promise.all(
-                reserved.map((r) =>
-                    Product.updateOne(
-                        { _id: r.product._id },
-                        { $inc: { productQuantity: r.quantity } }
-                    )
-                )
-            );
-
-        try {
-            for (const item of cart.items) {
-                // check and decrement in one atomic step
-                const product = await Product.findOneAndUpdate(
-                    { _id: item.productId, productQuantity: { $gte: item.quantity } },
-                    { $inc: { productQuantity: -item.quantity } },
-                    { returnDocument: "after" }
-                );
-                if (!product) {
-                    await undo();
-                    return res
-                        .status(409)
-                        .json({ message: "An item is out of stock or no longer available." });
-                }
-                reserved.push({ product, quantity: item.quantity });
-            }
-
-            const orders = await Order.insertMany(
-                reserved.map(({ product, quantity }) => ({
-                    productId: product._id,
-                    orderQuantity: quantity,
-                    email: req.user.email,
-                    priceAtOrder: product.price,
-                    time: new Date().toLocaleTimeString(),
-                }))
-            );
-            await Cart.deleteOne({ _id: cart._id });
-            res.status(201).json(orders);
-        } catch (err) {
-            await undo();
-            throw err;
-        }
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-}
-
-/**
- * getMyOrders
- * Lists the customer's own orders, newest first.
+ * getAllOrders (merchant)
+ * Lists every customer's orders, newest first.
  * @param {Request} req - query ?status=0|1|2 (optional)
+ * @param {Response} res
+ * Returns: 200 with the orders, each with its product's name and unit;
+ *          400 { message } if status isn't 0, 1 or 2; 500 on a database error.
  */
-async function getMyOrders(req, res) {
+async function getAllOrders(req, res) {
     try {
-        const filter = { email: req.user.email };
-        if (req.query.status !== undefined) filter.orderStatus = Number(req.query.status);
-        const orders = await Order.find(filter).populate("productId").sort({ dateOrdered: -1 });
+        const filter = {};
+        if (req.query.status !== undefined) {
+            const status = Number(req.query.status);
+            if (![0, 1, 2].includes(status)) {
+                return res.status(400).json({ message: "Status must be 0, 1 or 2." });
+            }
+            filter.orderStatus = status;
+        }
+        const orders = await Order.find(filter)
+            .populate("productId", "productName unit")
+            .sort({ dateOrdered: -1 });
         res.json(orders);
     } catch (err) {
         res.status(500).json({ message: err.message });
@@ -104,15 +32,74 @@ async function getMyOrders(req, res) {
 }
 
 /**
- * cancelOrder
- * A customer cancels their own Pending order; the stock goes back.
- * Returns: 200 with the order; 404 if not found, not theirs, or no longer pending.
+ * updateOrderStatus (merchant)
+ * Confirms (1) or cancels (2) a Pending order.
+ * Reads/assumes: stock is NOT reserved at checkout (see customerOrderController),
+ *                so confirming is what takes the stock, and canceling returns nothing.
+ * @param {Request} req - params { id }; body { status: 1 | 2 }
+ * @param {Response} res
+ * Returns: 200 with the order on success;
+ *          400 { message } if status is invalid, the order isn't Pending,
+ *              or there isn't enough stock to confirm it;
+ *          404 { message } if the order doesn't exist.
  */
-async function cancelOrder(req, res) {
+async function updateOrderStatus(req, res) {
     try {
-        const order = await changeStatus(req.params.id, 2, { email: req.user.email });
-        if (!order)
-            return res.status(404).json({ message: "Order not found or no longer pending." });
+        const status = Number(req.body.status);
+        if (![1, 2].includes(status)) {
+            return res
+                .status(400)
+                .json({ message: "Status must be 1 (Completed) or 2 (Canceled)." });
+        }
+
+        const order = await Order.findById(req.params.id);
+        if (!order) return res.status(404).json({ message: "Order not found." });
+        if (order.orderStatus !== 0) {
+            return res.status(400).json({ message: "Only pending orders can be changed." });
+        }
+
+        // Cancel: nothing was reserved, so only the status changes
+        if (status === 2) {
+            const canceled = await Order.findOneAndUpdate(
+                { _id: order._id, orderStatus: 0 },
+                { orderStatus: 2 },
+                { returnDocument: "after" }
+            );
+            if (!canceled) {
+                return res.status(400).json({ message: "Only pending orders can be changed." });
+            }
+            return res.json(canceled);
+        }
+
+        // Confirm: take the stock first. The check and the decrement are one atomic step.
+        const product = await Product.findOneAndUpdate(
+            { _id: order.productId, productQuantity: { $gte: order.orderQuantity } },
+            { $inc: { productQuantity: -order.orderQuantity } }
+        );
+        if (!product) {
+            return res
+                .status(400)
+                .json({ message: "Not enough stock to confirm this order, or the product was deleted." });
+        }
+
+        const completed = await Order.findOneAndUpdate(
+            { _id: order._id, orderStatus: 0 },
+            { orderStatus: 1 },
+            { returnDocument: "after" }
+        );
+        if (!completed) {
+            // the order changed at the same moment, so put the stock back
+            await Product.updateOne(
+                { _id: order.productId },
+                { $inc: { productQuantity: order.orderQuantity } }
+            );
+            return res.status(400).json({ message: "Only pending orders can be changed." });
+        }
+        res.json(completed);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+}
 
 // EXPORTS ++++++++++++++++++++++++++++++++++++++++++
-module.exports = { checkout, getMyOrders, cancelOrder, getAllOrders, updateOrderStatus };
+module.exports = { getAllOrders, updateOrderStatus };
