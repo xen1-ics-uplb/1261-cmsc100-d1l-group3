@@ -13,9 +13,8 @@ import MerchantSignIn from "./pages/merchant/MerchantSignIn";
 import Products from "./pages/merchant/Products";
 import Orders from "./pages/merchant/Orders";
 import Users from "./pages/merchant/Users";
-
-// Shared layout
-import MerchantLayout from "./components/layouts/MerchantLayout";
+import Dashboard from "./pages/merchant/Dashboard";
+import SalesReport from "./pages/merchant/SalesReport";
 
 // Mock data
 import {
@@ -135,7 +134,7 @@ function App() {
 
     setCurrentUser(foundUser);
     setCartItems([]);
-    setCurrentPage("products");
+    setCurrentPage("dashboard");
 
     return true;
   }
@@ -411,24 +410,26 @@ function App() {
     );
   }
 
-  // Dashboard and reports will be implemented in Commit 5
-  if (
-    currentPage === "dashboard" ||
-    currentPage === "sales-report"
-  ) {
+  // Merchant Dashboard
+  if (currentPage === "dashboard") {
     return (
-      <MerchantLayout
-        activePage={currentPage}
+      <Dashboard
+        products={products}
+        orders={orders}
+        users={users}
         onNavigate={handleNavigate}
-      >
-        <h1>
-          {currentPage === "dashboard"
-            ? "Dashboard"
-            : "Sales Report"}
-        </h1>
+      />
+    );
+  }
 
-        <p>This page will be completed in Commit 5.</p>
-      </MerchantLayout>
+  // Merchant Sales Report
+  if (currentPage === "sales-report") {
+    return (
+      <SalesReport
+        products={products}
+        orders={orders}
+        onNavigate={handleNavigate}
+      />
     );
   }
 
