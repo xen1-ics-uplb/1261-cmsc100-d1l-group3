@@ -2,6 +2,7 @@ import { useState } from "react";
 import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
 import Toast from "../../components/common/Toast";
+import { signIn } from "../../services/client";
 
 function SignIn({ onNavigate, onSignIn }) {
   const [formData, setFormData] = useState({
