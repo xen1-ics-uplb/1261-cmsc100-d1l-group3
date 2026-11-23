@@ -25,9 +25,8 @@ import Users from "./pages/merchant/Users";
 import Dashboard from "./pages/merchant/Dashboard";
 import SalesReport from "./pages/merchant/SalesReport";
 
-// Mock data
+// Mock data (merchant side only; soon to be integrated with backend)
 import {
-  mockProducts,
   mockOrders,
   mockUsers
 } from "./data/mockData";
@@ -37,7 +36,7 @@ import "./App.css";
 function App() {
   const [currentPage, setCurrentPage] = useState("landing");
 
-  const [products, setProducts] = useState(mockProducts);
+  const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState(mockOrders);
   const [users, setUsers] = useState(mockUsers);
 
@@ -49,6 +48,12 @@ function App() {
   useEffect(() => {
     // If any signed-in request gets a 401, end the session in the UI too
     setUnauthorizedHandler(handleSessionExpired);
+
+    // Products are public, so everyone loads them
+    loadProducts();
+
+    // Restore the session after a page refresh
+    if (!hasToken()) return;
 
     // Restore the session after a page refresh
     if (!hasToken()) return;
@@ -138,6 +143,22 @@ function App() {
       setCurrentUser(user);
       setCartItems([]);
       setCurrentPage("dashboard");
+      return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+  // PRODUCT HANDLERS +++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+  /**
+   * loadProducts
+   * GET /api/products with optional { sortBy, order, type }.
+   * Returns: null on success, or an error message.
+   */
+  async function loadProducts(params) {
+    try {
+      setProducts(await getProducts(params));
       return null;
     } catch (err) {
       return err.message;
@@ -345,6 +366,7 @@ function App() {
     return (
       <Shop
         products={products}
+        onLoadProducts={loadProducts}
         onAddToCart={handleAddToCart}
         onNavigate={handleNavigate}
         cartCount={cartCount}

@@ -1,28 +1,43 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CustomerLayout from "../../components/layouts/CustomerLayout";
 import Header from "../../components/Header";
 import ProductList from "../../components/productList";
+import Toast from "../../components/common/Toast";
 
-function Shop({ products, onAddToCart, onNavigate, cartCount }) {
-  const [sortOrder, setSortOrder] = useState("default");
-
+function Shop({ products, onLoadProducts, onAddToCart, onNavigate, cartCount }) {
   const [activeCategory, setActiveCategory] = useState("All");
+  const [sortBy, setSortBy] = useState("name");
+  const [order, setOrder] = useState("asc");
 
-  const filteredProducts =
-    activeCategory === "All"
-      ? products
-      : products.filter((product) =>
-          activeCategory === "Crops"
-            ? product.productType === 1
-            : product.productType === 2
-        );
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("success");
 
-  const sortedProducts = [...filteredProducts];
+  // Ask the BACKEND for the products every time the category or sort changes.
+  // The backend does the filtering and sorting: GET /api/products?sortBy=&order=&type=
+  useEffect(() => {
+    const type =
+      activeCategory === "All" ? undefined
+      : activeCategory === "Crops" ? 1
+      : 2;
 
-  if (sortOrder === "low-high") {
-    sortedProducts.sort((a, b) => a.price - b.price);
-  } else if (sortOrder === "high-low") {
-    sortedProducts.sort((a, b) => b.price - a.price);
+    onLoadProducts({ sortBy, order, type }).then((error) => {
+      if (error) {
+        setMessageType("error");
+        setMessage(error);
+      }
+    });
+  }, [activeCategory, sortBy, order]);
+
+  async function handleAddToCart(product) {
+    const error = await onAddToCart(product);
+
+    if (error) {
+      setMessageType("error");
+      setMessage(error);
+    } else {
+      setMessageType("success");
+      setMessage(`${product.productName} added to cart.`);
+    }
   }
 
   return (
@@ -40,27 +55,42 @@ function Shop({ products, onAddToCart, onNavigate, cartCount }) {
           <h2>Shop Products</h2>
 
           <div className="shop-sort">
-            <label htmlFor="sortOrder">Sort by price:</label>
+            <label htmlFor="sortBy">Sort by:</label>
+
+            <select
+              id="sortBy"
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value)}
+            >
+              <option value="name">Name</option>
+              <option value="type">Type</option>
+              <option value="price">Price</option>
+              <option value="quantity">Stock</option>
+            </select>
 
             <select
               id="sortOrder"
-              value={sortOrder}
-              onChange={(event) =>
-                setSortOrder(event.target.value)
-              }
+              aria-label="Sort order"
+              value={order}
+              onChange={(event) => setOrder(event.target.value)}
             >
-              <option value="default">Default</option>
-              <option value="low-high">Low to High</option>
-              <option value="high-low">High to Low</option>
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
             </select>
           </div>
         </div>
 
         <ProductList
-          products={sortedProducts}
-          onAddToCart={onAddToCart}
+          products={products}
+          onAddToCart={handleAddToCart}
         />
       </div>
+
+      <Toast
+        message={message}
+        type={messageType}
+        onClose={() => setMessage("")}
+      />
     </CustomerLayout>
   );
 }
