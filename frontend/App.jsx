@@ -13,7 +13,9 @@ import {
   addToCart,
   updateCartItem,
   removeCartItem,
-  checkout
+  checkout,
+  getMyOrders,
+  cancelOrder
 } from "./services/shop";
 
 // Customer pages
@@ -52,6 +54,7 @@ function App() {
 
   const [currentUser, setCurrentUser] = useState(null);
   const [cart, setCart] = useState(EMPTY_CART);
+  const [myOrders, setMyOrders] = useState([]);
 
   // STARTUP ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -91,6 +94,7 @@ function App() {
     setCurrentUser(null);
     setCart(EMPTY_CART);
     setCurrentPage("landing");
+    setMyOrders([]);
   }
 
   // Page navigation
@@ -182,7 +186,7 @@ function App() {
     }
   }
   
-    // CART HANDLERS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+  // CART HANDLERS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
   // Every cart endpoint returns the whole updated cart, so each handler
   // just saves the response: { items, itemCount, totalQuantity, total }.
 
@@ -255,6 +259,34 @@ function App() {
       await checkout();
       setCart(EMPTY_CART);
       return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+    /**
+   * loadMyOrders
+   * GET /api/orders/mine (newest first, productId populated).
+   * Returns: null on success, or an error message.
+   */
+  async function loadMyOrders() {
+    try {
+      setMyOrders(await getMyOrders());
+      return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+  /**
+   * handleCancelOrder
+   * PATCH /api/orders/:id/cancel, then reloads the list.
+   * Returns: null on success, or an error message (400 not Pending).
+   */
+  async function handleCancelOrder(orderId) {
+    try {
+      await cancelOrder(orderId);
+      return await loadMyOrders();
     } catch (err) {
       return err.message;
     }
@@ -336,31 +368,31 @@ function App() {
   // }
 
   // Cancel pending order
-  function handleCancelOrder(selectedOrder) {
-    if (selectedOrder.orderStatus !== 0) {
-      return;
-    }
+  // function handleCancelOrder(selectedOrder) {
+  //   if (selectedOrder.orderStatus !== 0) {
+  //     return;
+  //   }
 
-    setOrders((currentOrders) =>
-      currentOrders.map((order) =>
-        order._id === selectedOrder._id
-          ? { ...order, orderStatus: 2 }
-          : order
-      )
-    );
+  //   setOrders((currentOrders) =>
+  //     currentOrders.map((order) =>
+  //       order._id === selectedOrder._id
+  //         ? { ...order, orderStatus: 2 }
+  //         : order
+  //     )
+  //   );
 
-    setProducts((currentProducts) =>
-      currentProducts.map((product) =>
-        product._id === selectedOrder.productId
-          ? {
-              ...product,
-              productQuantity:
-                product.productQuantity + selectedOrder.orderQuantity
-            }
-          : product
-      )
-    );
-  }
+  //   setProducts((currentProducts) =>
+  //     currentProducts.map((product) =>
+  //       product._id === selectedOrder.productId
+  //         ? {
+  //             ...product,
+  //             productQuantity:
+  //               product.productQuantity + selectedOrder.orderQuantity
+  //           }
+  //         : product
+  //     )
+  //   );
+  // }
 
   // Add merchant product
   function handleAddProduct(productData) {
@@ -484,10 +516,8 @@ function App() {
   if (currentPage === "my-orders") {
     return (
       <MyOrders
-        orders={orders.filter(
-          (order) => order.email === currentUser.email
-        )}
-        products={products}
+        orders={myOrders}
+        onLoadOrders={loadMyOrders}
         onCancelOrder={handleCancelOrder}
         onNavigate={handleNavigate}
         cartCount={cartCount}

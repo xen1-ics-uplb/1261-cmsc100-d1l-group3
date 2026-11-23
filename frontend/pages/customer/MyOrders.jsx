@@ -1,46 +1,63 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CustomerLayout from "../../components/layouts/CustomerLayout";
 import DataTable from "../../components/common/DataTables";
 import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
+import Toast from "../../components/common/Toast";
+
+const peso = (amount) => "₱" + amount.toLocaleString("en-PH");
 
 function MyOrders({
   orders,
-  products,
+  onLoadOrders,
   onCancelOrder,
   onNavigate,
   cartCount
 }) {
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [message, setMessage] = useState("");
 
+  // Load this customer's orders from the backend when the page opens
+  useEffect(() => {
+    onLoadOrders().then((error) => {
+      if (error) setMessage(error);
+    });
+  }, []);
+
+  // The backend "populates" productId, so it is an object:
+  // order.productId = { _id, productName, unit }, or null if the product was deleted
   const orderColumns = [
     {
       key: "productName",
       label: "Product",
-      render: (order) => {
-        const product = products.find(
-          (item) => item._id === order.productId
-        );
-
-        return product
-          ? product.productName
-          : "Product unavailable";
-      }
+      render: (order) => order.productId?.productName ?? "Product removed"
     },
     {
       key: "orderQuantity",
-      label: "Quantity"
+      label: "Quantity",
+      render: (order) =>
+        `${order.orderQuantity} ${order.productId?.unit ?? ""}`
     },
     {
       key: "priceAtOrder",
       label: "Price",
-      render: (order) =>
-        "₱" + order.priceAtOrder.toLocaleString("en-PH")
+      render: (order) => peso(order.priceAtOrder)
+    },
+    {
+      key: "total",
+      label: "Total",
+      render: (order) => peso(order.priceAtOrder * order.orderQuantity)
     },
     {
       key: "dateOrdered",
-      label: "Date"
+      label: "Date",
+      render: (order) =>
+        new Date(order.dateOrdered).toLocaleDateString("en-PH", {
+          year: "numeric",
+          month: "short",
+          day: "numeric"
+        })
     },
     {
       key: "time",
@@ -70,9 +87,12 @@ function MyOrders({
     }
   ];
 
-  function handleCancelOrder() {
-    onCancelOrder(selectedOrder);
+  async function handleCancelOrder() {
+    const order = selectedOrder;
     setSelectedOrder(null);
+
+    const error = await onCancelOrder(order._id);
+    if (error) setMessage(error);
   }
 
   return (
@@ -115,6 +135,12 @@ function MyOrders({
           onClose={() => setSelectedOrder(null)}
         />
       </div>
+
+      <Toast
+        message={message}
+        type="error"
+        onClose={() => setMessage("")}
+      />
     </CustomerLayout>
   );
 }
