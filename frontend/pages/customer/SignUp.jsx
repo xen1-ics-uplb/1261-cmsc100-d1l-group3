@@ -3,16 +3,19 @@ import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
 import Toast from "../../components/common/Toast";
 
-function SignUp({ onNavigate, onSignUp }) {
-  const [formData, setFormData] = useState({
-    firstName: "",
-    middleName: "",
-    lastName: "",
-    email: "",
-    password: ""
-  });
+const EMPTY_FORM = {
+  firstName: "",
+  middleName: "",
+  lastName: "",
+  email: "",
+  password: ""
+};
 
+function SignUp({ onNavigate, onSignUp }) {
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("success");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -23,32 +26,31 @@ function SignUp({ onNavigate, onSignUp }) {
     });
   }
 
-  function handleSubmit(event) {
+  // async + await: wait for the backend's answer before deciding what to show
+  async function handleSubmit(event) {
     event.preventDefault();
+    setSubmitting(true);
 
-    const newUser = {
+    // onSignUp returns null on success, or the backend's error message
+    const error = await onSignUp({
       firstName: formData.firstName,
       middleName: formData.middleName,
       lastName: formData.lastName,
-      userType: "customer",
-      email: formData.email
-    };
+      email: formData.email,
+      password: formData.password
+    });
 
-    const success = onSignUp(newUser);
+    setSubmitting(false);
 
-    if (success) {
-      setMessage("Account created! You can now sign in.");
-
-      setFormData({
-        firstName: "",
-        middleName: "",
-        lastName: "",
-        email: "",
-        password: ""
-      });
-    } else {
-      setMessage("This email is already registered.");
+    if (error) {
+      setMessageType("error");
+      setMessage(error);
+      return;
     }
+
+    setMessageType("success");
+    setMessage("Account created! You can now sign in.");
+    setFormData(EMPTY_FORM);
   }
 
   return (
@@ -100,12 +102,12 @@ function SignUp({ onNavigate, onSignUp }) {
             type="password"
             value={formData.password}
             onChange={handleChange}
-            placeholder="Enter password"
+            placeholder="At least 8 characters"
             required
           />
 
-          <Button type="submit">
-            Create account
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Creating account..." : "Create account"}
           </Button>
         </form>
 
@@ -126,6 +128,7 @@ function SignUp({ onNavigate, onSignUp }) {
 
       <Toast
         message={message}
+        type={messageType}
         onClose={() => setMessage("")}
       />
     </div>

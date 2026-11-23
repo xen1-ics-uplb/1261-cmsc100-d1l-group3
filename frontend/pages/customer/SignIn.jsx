@@ -2,7 +2,6 @@ import { useState } from "react";
 import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
 import Toast from "../../components/common/Toast";
-import { signIn } from "../../services/client";
 
 function SignIn({ onNavigate, onSignIn }) {
   const [formData, setFormData] = useState({
@@ -11,6 +10,7 @@ function SignIn({ onNavigate, onSignIn }) {
   });
 
   const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -21,13 +21,18 @@ function SignIn({ onNavigate, onSignIn }) {
     });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setSubmitting(true);
 
-    const success = onSignIn(formData);
+    // onSignIn returns null on success (App switches to the shop),
+    // or the error message to show
+    const error = await onSignIn(formData);
 
-    if (!success) {
-      setMessage("Customer account not found. Please sign up first.");
+    setSubmitting(false);
+
+    if (error) {
+      setMessage(error);
     }
   }
 
@@ -59,8 +64,8 @@ function SignIn({ onNavigate, onSignIn }) {
             required
           />
 
-          <Button type="submit">
-            Sign in
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Signing in..." : "Sign in"}
           </Button>
         </form>
 

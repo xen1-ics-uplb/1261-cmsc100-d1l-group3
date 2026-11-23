@@ -4,6 +4,22 @@ export const hasToken = () => Boolean(localStorage.getItem(TOKEN_KEY));
 export const saveToken = (token) => localStorage.setItem(TOKEN_KEY, token);
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
 
+// SESSION EXPIRY ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+let onUnauthorized = null;
+
+/**
+ * setUnauthorizedHandler
+ * Lets App.jsx register what should happen when a signed-in request gets a 401
+ * (token expired or invalid): clear the user and go back to the landing page.
+ * @param handler - function with no arguments
+ */
+export function setUnauthorizedHandler(handler) {
+  onUnauthorized = handler;
+}
+
+// API HELPER ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
 /**
  * api
  * Calls the backend and returns the parsed JSON.
@@ -32,7 +48,12 @@ export async function api(path, { method = "GET", body } = {}) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
-    if (res.status === 401) clearToken(); // token expired or invalid
+    // Only a request that SENT a token means "your session ended".
+    // A wrong password on the sign-in page is also a 401, but has no token.
+    if (res.status === 401 && token) {
+      clearToken();
+      if (onUnauthorized) onUnauthorized();
+    }
     const error = new Error(data?.message || "Request failed.");
     error.status = res.status;
     throw error;
