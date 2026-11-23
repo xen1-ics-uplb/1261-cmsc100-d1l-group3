@@ -5,7 +5,7 @@ const bcrypt = require("bcryptjs");
 const User = require("./models/User");
 
 // CONSTANTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/farm-to-table";
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/kubo";
 const PASSWORD = "password123"; // development only
 
 const ACCOUNTS = [
