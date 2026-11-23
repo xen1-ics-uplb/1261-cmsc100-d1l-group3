@@ -2,65 +2,48 @@ import { useState } from "react";
 import CustomerLayout from "../../components/layouts/CustomerLayout";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
+import Toast from "../../components/common/Toast";
+
+const peso = (amount) => "₱" + amount.toLocaleString("en-PH");
 
 function CartPage({
-  items,
-  user,
+  cart,
+  onUpdateQuantity,
   onRemove,
-  onPlaceOrder,
+  onCheckout,
   onNavigate
 }) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [message, setMessage] = useState("");
 
-  const totalItems = items.reduce(
-    (total, item) => total + item.orderQuantity,
-    0
-  );
+  // Every cart function returns null on success or an error message
+  async function run(action) {
+    const error = await action();
+    if (error) setMessage(error);
+  }
 
-  const totalPrice = items.reduce(
-    (total, item) =>
-      total + item.price * item.orderQuantity,
-    0
-  );
-
-  function handlePlaceOrder() {
-    const now = new Date();
-
-    const dateOrdered =
-      now.getFullYear() + "-" +
-      String(now.getMonth() + 1).padStart(2, "0") + "-" +
-      String(now.getDate()).padStart(2, "0");
-
-    const time = now.toLocaleTimeString("en-PH", {
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-
-    const newOrders = items.map((item) => ({
-      productId: item._id,
-      orderQuantity: item.orderQuantity,
-      orderStatus: 0,
-      priceAtOrder: item.price,
-      email: user.email,
-      dateOrdered: dateOrdered,
-      time: time
-    }));
-
-    onPlaceOrder(newOrders);
-
+  async function handlePlaceOrder() {
     setModalOpen(false);
+
+    const error = await onCheckout();
+
+    if (error) {
+      setMessage(error);
+      return;
+    }
+
     onNavigate("my-orders");
   }
 
   return (
     <CustomerLayout
       onNavigate={onNavigate}
-      cartCount={totalItems}
+      cartCount={cart.totalQuantity}
     >
       <div className="cart-page">
         <h2>Shopping Cart</h2>
 
-        {items.length === 0 ? (
+        {cart.items.length === 0 ? (
           <div className="empty-cart-page">
             <p>Your shopping cart is empty.</p>
 
@@ -71,27 +54,50 @@ function CartPage({
         ) : (
           <>
             <div className="cart-page-list">
-              {items.map((item) => (
-                <div className="cart-page-item" key={item._id}>
+              {/* Backend shape: { product: {...}, quantity, lineTotal } */}
+              {cart.items.map(({ product, quantity, lineTotal }) => (
+                <div className="cart-page-item" key={product._id}>
                   <div>
-                    <h3>{item.productName}</h3>
+                    <h3>{product.productName}</h3>
 
                     <p>
-                      ₱{item.price.toLocaleString("en-PH")} / {item.unit}
+                      {peso(product.price)} / {product.unit}
                     </p>
 
-                    <p>Quantity: {item.orderQuantity}</p>
+                    <div className="cart-qty">
+                      <Button
+                        variant="secondary"
+                        aria-label="Decrease quantity"
+                        disabled={quantity <= 1}
+                        onClick={() =>
+                          run(() => onUpdateQuantity(product._id, quantity - 1))
+                        }
+                      >
+                        −
+                      </Button>
 
-                    <p>
-                      Subtotal: ₱
-                      {(item.price * item.orderQuantity)
-                        .toLocaleString("en-PH")}
-                    </p>
+                      <span>
+                        {quantity} {product.unit}
+                      </span>
+
+                      <Button
+                        variant="secondary"
+                        aria-label="Increase quantity"
+                        disabled={quantity >= product.productQuantity}
+                        onClick={() =>
+                          run(() => onUpdateQuantity(product._id, quantity + 1))
+                        }
+                      >
+                        +
+                      </Button>
+                    </div>
+
+                    <p>Subtotal: {peso(lineTotal)}</p>
                   </div>
 
                   <Button
                     variant="danger"
-                    onClick={() => onRemove(item._id)}
+                    onClick={() => run(() => onRemove(product._id))}
                   >
                     Remove
                   </Button>
@@ -102,20 +108,13 @@ function CartPage({
             <div className="cart-summary">
               <h3>Order Summary</h3>
 
-              <p>Total Items: {totalItems}</p>
+              <p>Total Items: {cart.totalQuantity}</p>
 
-              <h2>
-                Total: ₱{totalPrice.toLocaleString("en-PH")}
-              </h2>
+              <h2>Total: {peso(cart.total)}</h2>
 
-              {!user?.email && (
-                <p>Please sign in before placing an order.</p>
-              )}
+              <p>Payment: Cash on delivery</p>
 
-              <Button
-                disabled={!user?.email}
-                onClick={() => setModalOpen(true)}
-              >
+              <Button onClick={() => setModalOpen(true)}>
                 Place Order
               </Button>
 
@@ -132,11 +131,17 @@ function CartPage({
         <Modal
           isOpen={modalOpen}
           title="Confirm Order"
-          message={`Are you sure you want to place this order for ₱${totalPrice.toLocaleString("en-PH")}?`}
+          message={`Place this order for ${peso(cart.total)}? You'll pay cash on delivery.`}
           onConfirm={handlePlaceOrder}
           onClose={() => setModalOpen(false)}
         />
       </div>
+
+      <Toast
+        message={message}
+        type="error"
+        onClose={() => setMessage("")}
+      />
     </CustomerLayout>
   );
 }

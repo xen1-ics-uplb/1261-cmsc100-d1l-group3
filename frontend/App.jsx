@@ -7,7 +7,14 @@ import {
   clearToken,
   setUnauthorizedHandler
 } from "./services/client";
-import { getProducts } from "./services/shop";
+import {
+  getProducts,
+  getCart,
+  addToCart,
+  updateCartItem,
+  removeCartItem,
+  checkout
+} from "./services/shop";
 
 // Customer pages
 import Landing from "./pages/customer/Landing";
@@ -33,6 +40,9 @@ import {
 
 import "./App.css";
 
+// Same shape the backend returns for GET /api/cart
+const EMPTY_CART = { items: [], itemCount: 0, totalQuantity: 0, total: 0 };
+
 function App() {
   const [currentPage, setCurrentPage] = useState("landing");
 
@@ -41,7 +51,7 @@ function App() {
   const [users, setUsers] = useState(mockUsers);
 
   const [currentUser, setCurrentUser] = useState(null);
-  const [cartItems, setCartItems] = useState([]);
+  const [cart, setCart] = useState(EMPTY_CART);
 
   // STARTUP ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -61,7 +71,13 @@ function App() {
     api("/auth/me")
       .then((user) => {
         setCurrentUser(user);
-        setCurrentPage(user.userType === "merchant" ? "dashboard" : "shop");
+
+        if (user.userType === "customer") {
+          loadCart();
+          setCurrentPage("shop");
+        } else {
+          setCurrentPage("dashboard");
+        }
       })
       .catch(() => clearToken());
   }, []);
@@ -73,7 +89,7 @@ function App() {
    */
   function handleSessionExpired() {
     setCurrentUser(null);
-    setCartItems([]);
+    setCart(EMPTY_CART);
     setCurrentPage("landing");
   }
 
@@ -82,7 +98,7 @@ function App() {
     if (page === "logout") {
       clearToken();
       setCurrentUser(null);
-      setCartItems([]);
+      setCart(EMPTY_CART);
       setCurrentPage("landing");
       return;
     }
@@ -129,6 +145,7 @@ function App() {
     try {
       const user = await signIn(formData.email, formData.password, "customer");
       setCurrentUser(user);
+      await loadCart();
       setCurrentPage("shop");
       return null;
     } catch (err) {
@@ -141,7 +158,7 @@ function App() {
     try {
       const user = await signIn(formData.email, formData.password, "merchant");
       setCurrentUser(user);
-      setCartItems([]);
+      setCart(EMPTY_CART);
       setCurrentPage("dashboard");
       return null;
     } catch (err) {
@@ -165,80 +182,158 @@ function App() {
     }
   }
   
-  // Add product to cart
-  function handleAddToCart(product) {
-    setCartItems((currentItems) => {
-      const existingItem = currentItems.find(
-        (item) => item._id === product._id
-      );
+    // CART HANDLERS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+  // Every cart endpoint returns the whole updated cart, so each handler
+  // just saves the response: { items, itemCount, totalQuantity, total }.
 
-      const quantity = existingItem
-        ? existingItem.orderQuantity
-        : 0;
-
-      if (quantity >= product.productQuantity) {
-        return currentItems;
-      }
-
-      if (existingItem) {
-        return currentItems.map((item) =>
-          item._id === product._id
-            ? {
-                ...item,
-                orderQuantity: item.orderQuantity + 1
-              }
-            : item
-        );
-      }
-
-      return [
-        ...currentItems,
-        { ...product, orderQuantity: 1 }
-      ];
-    });
+  /**
+   * loadCart
+   * GET /api/cart. Called after a customer signs in or the session is restored.
+   * Returns: null on success, or an error message.
+   */
+  async function loadCart() {
+    try {
+      setCart(await getCart());
+      return null;
+    } catch (err) {
+      return err.message;
+    }
   }
+
+  /**
+   * handleAddToCart
+   * POST /api/cart { productId, quantity: 1 }
+   * Returns: null on success, or an error message (e.g. 400 over stock).
+   */
+  async function handleAddToCart(product) {
+    try {
+      setCart(await addToCart(product._id, 1));
+      return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+  /**
+   * handleUpdateCartItem
+   * PATCH /api/cart/:productId { quantity }
+   * Returns: null on success, or an error message.
+   */
+  async function handleUpdateCartItem(productId, quantity) {
+    try {
+      setCart(await updateCartItem(productId, quantity));
+      return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+  /**
+   * handleRemoveFromCart
+   * DELETE /api/cart/:productId
+   * Returns: null on success, or an error message.
+   */
+  async function handleRemoveFromCart(productId) {
+    try {
+      setCart(await removeCartItem(productId));
+      return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+  // CUSTOMER ORDER HANDLERS ++++++++++++++++++++++++++++++++++++++++++++++
+
+  /**
+   * handleCheckout
+   * POST /api/orders. The backend turns the saved cart into Pending orders
+   * and empties the cart. Stock does NOT change here (only on merchant confirm).
+   * Returns: null on success, or an error message (400 empty cart / over stock).
+   */
+  async function handleCheckout() {
+    try {
+      await checkout();
+      setCart(EMPTY_CART);
+      return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+  // Add product to cart
+  // function handleAddToCart(product) {
+  //   setCartItems((currentItems) => {
+  //     const existingItem = currentItems.find(
+  //       (item) => item._id === product._id
+  //     );
+
+  //     const quantity = existingItem
+  //       ? existingItem.orderQuantity
+  //       : 0;
+
+  //     if (quantity >= product.productQuantity) {
+  //       return currentItems;
+  //     }
+
+  //     if (existingItem) {
+  //       return currentItems.map((item) =>
+  //         item._id === product._id
+  //           ? {
+  //               ...item,
+  //               orderQuantity: item.orderQuantity + 1
+  //             }
+  //           : item
+  //       );
+  //     }
+
+  //     return [
+  //       ...currentItems,
+  //       { ...product, orderQuantity: 1 }
+  //     ];
+  //   });
+  // }
 
   // Remove product from cart
-  function handleRemoveFromCart(productId) {
-    setCartItems((currentItems) =>
-      currentItems.filter(
-        (item) => item._id !== productId
-      )
-    );
-  }
+  // function handleRemoveFromCart(productId) {
+  //   setCartItems((currentItems) =>
+  //     currentItems.filter(
+  //       (item) => item._id !== productId
+  //     )
+  //   );
+  // }
 
   // Place customer order
-  function handlePlaceOrder(newOrders) {
-    const savedOrders = newOrders.map((order, index) => ({
-      ...order,
-      _id: "mock-order-" + Date.now() + "-" + index
-    }));
+  // function handlePlaceOrder(newOrders) {
+  //   const savedOrders = newOrders.map((order, index) => ({
+  //     ...order,
+  //     _id: "mock-order-" + Date.now() + "-" + index
+  //   }));
 
-    setOrders((currentOrders) => [
-      ...savedOrders,
-      ...currentOrders
-    ]);
+  //   setOrders((currentOrders) => [
+  //     ...savedOrders,
+  //     ...currentOrders
+  //   ]);
 
-    setProducts((currentProducts) =>
-      currentProducts.map((product) => {
-        const orderedItem = newOrders.find(
-          (order) => order.productId === product._id
-        );
+  //   setProducts((currentProducts) =>
+  //     currentProducts.map((product) => {
+  //       const orderedItem = newOrders.find(
+  //         (order) => order.productId === product._id
+  //       );
 
-        if (!orderedItem) {
-          return product;
-        }
+  //       if (!orderedItem) {
+  //         return product;
+  //       }
 
-        return {
-          ...product,
-          productQuantity:
-            product.productQuantity - orderedItem.orderQuantity
-        };
-      })
-    );
+  //       return {
+  //         ...product,
+  //         productQuantity:
+  //           product.productQuantity - orderedItem.orderQuantity
+  //       };
+  //     })
+  //   );
 
-    setCartItems([]);
-  }
+  //   setCartItems([]);
+  // }
 
   // Cancel pending order
   function handleCancelOrder(selectedOrder) {
@@ -321,10 +416,8 @@ function App() {
     );
   }
 
-  const cartCount = cartItems.reduce(
-    (total, item) => total + item.orderQuantity,
-    0
-  );
+  // Total units in the cart, shown as "Cart (n)"
+  const cartCount = cart.totalQuantity;
 
   // Landing
   if (currentPage === "landing") {
@@ -378,10 +471,10 @@ function App() {
   if (currentPage === "cart") {
     return (
       <CartPage
-        items={cartItems}
-        user={currentUser}
+        cart={cart}
+        onUpdateQuantity={handleUpdateCartItem}
         onRemove={handleRemoveFromCart}
-        onPlaceOrder={handlePlaceOrder}
+        onCheckout={handleCheckout}
         onNavigate={handleNavigate}
       />
     );
