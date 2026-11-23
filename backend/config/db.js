@@ -2,7 +2,7 @@
 const mongoose = require("mongoose");
 
 // DATABASE SETUP +++++++++++++++++++++++++++++++++++++++++++++++++++++
-const MONGODB_URI = "mongodb://127.0.0.1:27017/farm-to-table";
+const MONGODB_URI = "mongodb://127.0.0.1:27017/kubo";
 
 /**
  * connectDB
