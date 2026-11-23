@@ -1,5 +1,12 @@
 import { useState, useEffect } from "react";
-import { signIn, signUp, api, hasToken, clearToken } from "./services/client";
+import {
+  signIn,
+  signUp,
+  api,
+  hasToken,
+  clearToken,
+  setUnauthorizedHandler
+} from "./services/client";
 import { getProducts } from "./services/shop";
 
 // Customer pages
@@ -37,8 +44,13 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [cartItems, setCartItems] = useState([]);
 
-  // Restore the session after a page refresh
+  // STARTUP ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
   useEffect(() => {
+    // If any signed-in request gets a 401, end the session in the UI too
+    setUnauthorizedHandler(handleSessionExpired);
+
+    // Restore the session after a page refresh
     if (!hasToken()) return;
 
     api("/auth/me")
@@ -47,8 +59,18 @@ function App() {
         setCurrentPage(user.userType === "merchant" ? "dashboard" : "shop");
       })
       .catch(() => clearToken());
-      getProducts().then(console.log).catch(console.error);
   }, []);
+
+  /**
+   * handleSessionExpired
+   * Called by api() when a request with a token gets 401.
+   * Clears everything about the user and returns to the landing page.
+   */
+  function handleSessionExpired() {
+    setCurrentUser(null);
+    setCartItems([]);
+    setCurrentPage("landing");
+  }
 
   // Page navigation
   function handleNavigate(page) {
@@ -87,7 +109,6 @@ function App() {
     setCurrentPage(page);
   }
 
-  // Customer registration
   // Customer registration
   async function handleSignUp(newUser) {
     try {
