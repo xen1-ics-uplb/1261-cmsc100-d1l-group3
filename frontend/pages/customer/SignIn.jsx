@@ -52,6 +52,7 @@ function SignIn({ onNavigate, onSignIn }) {
             onChange={handleChange}
             placeholder="name@example.com"
             required
+            autoComplete="email"
           />
 
           <FormField
@@ -62,6 +63,7 @@ function SignIn({ onNavigate, onSignIn }) {
             onChange={handleChange}
             placeholder="Enter password"
             required
+            autoComplete="current-password"
           />
 
           <Button type="submit" disabled={submitting}>

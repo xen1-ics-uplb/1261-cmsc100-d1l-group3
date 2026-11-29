@@ -395,6 +395,7 @@ function App() {
         onAddToCart={handleAddToCart}
         onNavigate={handleNavigate}
         cartCount={cartCount}
+        cart={cart}
       />
     );
   }
