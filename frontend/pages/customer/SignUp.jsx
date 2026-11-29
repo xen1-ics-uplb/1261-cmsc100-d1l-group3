@@ -29,6 +29,13 @@ function SignUp({ onNavigate, onSignUp }) {
   // async + await: wait for the backend's answer before deciding what to show
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (formData.password.length < 8) {
+      setMessageType("error");
+      setMessage("Password must be at least 8 characters.");
+      return;
+    }
+  
     setSubmitting(true);
 
     // onSignUp returns null on success, or the backend's error message
@@ -94,6 +101,7 @@ function SignUp({ onNavigate, onSignUp }) {
             onChange={handleChange}
             placeholder="name@example.com"
             required
+            autoComplete="email"
           />
 
           <FormField
@@ -104,6 +112,8 @@ function SignUp({ onNavigate, onSignUp }) {
             onChange={handleChange}
             placeholder="At least 8 characters"
             required
+            minLength={8}
+            autoComplete="new-password"
           />
 
           <Button type="submit" disabled={submitting}>
