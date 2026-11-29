@@ -17,6 +17,7 @@ import {
   getMyOrders,
   cancelOrder
 } from "./services/shop";
+import Toast from "./components/common/Toast"
 
 // Customer pages
 import Landing from "./pages/customer/Landing";
@@ -51,6 +52,7 @@ function App() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState(mockOrders);
   const [users, setUsers] = useState(mockUsers);
+  const [notice, setNotice] = useState("");
 
   const [currentUser, setCurrentUser] = useState(null);
   const [cart, setCart] = useState(EMPTY_CART);
@@ -64,9 +66,6 @@ function App() {
 
     // Products are public, so everyone loads them
     loadProducts();
-
-    // Restore the session after a page refresh
-    if (!hasToken()) return;
 
     // Restore the session after a page refresh
     if (!hasToken()) return;
@@ -85,25 +84,25 @@ function App() {
       .catch(() => clearToken());
   }, []);
 
+  function resetSession() {
+    setCurrentUser(null); setCart(EMPTY_CART); setMyOrders([]); setCurrentPage("landing");
+  }
+    
   /**
    * handleSessionExpired
    * Called by api() when a request with a token gets 401.
    * Clears everything about the user and returns to the landing page.
    */
   function handleSessionExpired() {
-    setCurrentUser(null);
-    setCart(EMPTY_CART);
-    setCurrentPage("landing");
-    setMyOrders([]);
+    resetSession();
+    setNotice("Your session expired. Please sign in again.");
   }
 
   // Page navigation
   function handleNavigate(page) {
     if (page === "logout") {
       clearToken();
-      setCurrentUser(null);
-      setCart(EMPTY_CART);
-      setCurrentPage("landing");
+      resetSession();
       return;
     }
 
@@ -292,108 +291,6 @@ function App() {
     }
   }
 
-  // Add product to cart
-  // function handleAddToCart(product) {
-  //   setCartItems((currentItems) => {
-  //     const existingItem = currentItems.find(
-  //       (item) => item._id === product._id
-  //     );
-
-  //     const quantity = existingItem
-  //       ? existingItem.orderQuantity
-  //       : 0;
-
-  //     if (quantity >= product.productQuantity) {
-  //       return currentItems;
-  //     }
-
-  //     if (existingItem) {
-  //       return currentItems.map((item) =>
-  //         item._id === product._id
-  //           ? {
-  //               ...item,
-  //               orderQuantity: item.orderQuantity + 1
-  //             }
-  //           : item
-  //       );
-  //     }
-
-  //     return [
-  //       ...currentItems,
-  //       { ...product, orderQuantity: 1 }
-  //     ];
-  //   });
-  // }
-
-  // Remove product from cart
-  // function handleRemoveFromCart(productId) {
-  //   setCartItems((currentItems) =>
-  //     currentItems.filter(
-  //       (item) => item._id !== productId
-  //     )
-  //   );
-  // }
-
-  // Place customer order
-  // function handlePlaceOrder(newOrders) {
-  //   const savedOrders = newOrders.map((order, index) => ({
-  //     ...order,
-  //     _id: "mock-order-" + Date.now() + "-" + index
-  //   }));
-
-  //   setOrders((currentOrders) => [
-  //     ...savedOrders,
-  //     ...currentOrders
-  //   ]);
-
-  //   setProducts((currentProducts) =>
-  //     currentProducts.map((product) => {
-  //       const orderedItem = newOrders.find(
-  //         (order) => order.productId === product._id
-  //       );
-
-  //       if (!orderedItem) {
-  //         return product;
-  //       }
-
-  //       return {
-  //         ...product,
-  //         productQuantity:
-  //           product.productQuantity - orderedItem.orderQuantity
-  //       };
-  //     })
-  //   );
-
-  //   setCartItems([]);
-  // }
-
-  // Cancel pending order
-  // function handleCancelOrder(selectedOrder) {
-  //   if (selectedOrder.orderStatus !== 0) {
-  //     return;
-  //   }
-
-  //   setOrders((currentOrders) =>
-  //     currentOrders.map((order) =>
-  //       order._id === selectedOrder._id
-  //         ? { ...order, orderStatus: 2 }
-  //         : order
-  //     )
-  //   );
-
-  //   setProducts((currentProducts) =>
-  //     currentProducts.map((product) =>
-  //       product._id === selectedOrder.productId
-  //         ? {
-  //             ...product,
-  //             productQuantity:
-  //               product.productQuantity + selectedOrder.orderQuantity
-  //           }
-  //         : product
-  //     )
-  //   );
-  // }
-
   // Add merchant product
   function handleAddProduct(productData) {
     const newProduct = {
@@ -453,7 +350,10 @@ function App() {
 
   // Landing
   if (currentPage === "landing") {
-    return <Landing onNavigate={handleNavigate} />;
+    return (<>
+      <Landing onNavigate={handleNavigate} />
+      <Toast message={notice} type="error" onClose={() => setNotice("")} />
+    </>);
   }
 
   // Customer registration
@@ -491,7 +391,7 @@ function App() {
     return (
       <Shop
         products={products}
-        onLoadProducts={loadProducts}
+        setProducts={setProducts}
         onAddToCart={handleAddToCart}
         onNavigate={handleNavigate}
         cartCount={cartCount}

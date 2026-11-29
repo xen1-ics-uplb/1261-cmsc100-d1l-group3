@@ -3,8 +3,9 @@ import CustomerLayout from "../../components/layouts/CustomerLayout";
 import Header from "../../components/Header";
 import ProductList from "../../components/productList";
 import Toast from "../../components/common/Toast";
+import { getProducts } from "../../services/shop";
 
-function Shop({ products, onLoadProducts, onAddToCart, onNavigate, cartCount }) {
+function Shop({ products, setProducts, onAddToCart, onNavigate, cartCount }) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("name");
   const [order, setOrder] = useState("asc");
@@ -15,17 +16,12 @@ function Shop({ products, onLoadProducts, onAddToCart, onNavigate, cartCount }) 
   // Ask the BACKEND for the products every time the category or sort changes.
   // The backend does the filtering and sorting: GET /api/products?sortBy=&order=&type=
   useEffect(() => {
-    const type =
-      activeCategory === "All" ? undefined
-      : activeCategory === "Crops" ? 1
-      : 2;
-
-    onLoadProducts({ sortBy, order, type }).then((error) => {
-      if (error) {
-        setMessageType("error");
-        setMessage(error);
-      }
-    });
+    let ignore = false;
+    const type = activeCategory === "All" ? undefined : activeCategory === "Crops" ? 1 : 2;
+    getProducts({ sortBy, order, type })
+      .then((list) => { if (!ignore) setProducts(list); })
+      .catch((err) => { if (!ignore) { setMessageType("error"); setMessage(err.message); } });
+    return () => { ignore = true; };
   }, [activeCategory, sortBy, order]);
 
   async function handleAddToCart(product) {
