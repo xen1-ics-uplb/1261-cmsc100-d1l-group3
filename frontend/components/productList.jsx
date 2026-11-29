@@ -1,6 +1,6 @@
 import ProductCard from "./productCard";
 
-function ProductList({ products, onAddToCart }) {
+function ProductList({ products, onAddToCart, cart }) {
   return (
     <section className="product-section">
       <h2>Our Products</h2>
@@ -12,6 +12,7 @@ function ProductList({ products, onAddToCart }) {
               key={product._id}
               product={product}
               onAddToCart={onAddToCart}
+              cart={cart}
             />
           ))
         ) : (

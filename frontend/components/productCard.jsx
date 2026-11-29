@@ -1,4 +1,6 @@
-function ProductCard({ product, onAddToCart }) {
+function ProductCard({ product, onAddToCart, cart }) {
+  const inCart = cart.items.find((item) => item.product._id === product._id)?.quantity ?? 0;
+  const canAdd = inCart < product.productQuantity;
   return (
     <article className="product-card">
       <div className="product-picture">
@@ -17,9 +19,9 @@ function ProductCard({ product, onAddToCart }) {
         <button
           className="add-button"
           onClick={() => onAddToCart(product)}
-          disabled={product.productQuantity <= 0}
+          disabled={!canAdd}
         >
-          {product.productQuantity > 0 ? "Add to cart" : "Out of stock"}
+          {product.productQuantity <= 0 ? "Out of stock" : canAdd ? "Add to cart" : "Max in cart"}
         </button>
       </div>
     </article>

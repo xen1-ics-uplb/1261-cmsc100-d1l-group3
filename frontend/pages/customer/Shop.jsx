@@ -5,7 +5,7 @@ import ProductList from "../../components/productList";
 import Toast from "../../components/common/Toast";
 import { getProducts } from "../../services/shop";
 
-function Shop({ products, setProducts, onAddToCart, onNavigate, cartCount }) {
+function Shop({ products, setProducts, onAddToCart, onNavigate, cartCount, cart }) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("name");
   const [order, setOrder] = useState("asc");
@@ -79,6 +79,7 @@ function Shop({ products, setProducts, onAddToCart, onNavigate, cartCount }) {
         <ProductList
           products={products}
           onAddToCart={handleAddToCart}
+          cart={cart}
         />
       </div>
 
