@@ -2,6 +2,7 @@
 const mongoose = require("mongoose");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
+const Order = require("../models/Order");
 
 // HELPERS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -48,6 +49,15 @@ async function getCart(req, res) {
   }
 }
 
+// Stock - what's already in pending orders (stock only drops when the merchant confirms)
+async function availableStock(product) {
+  const [pending] = await Order.aggregate([
+    { $match: { productId: product._id, orderStatus: 0 } },
+    { $group: { _id: null, qty: { $sum: "$orderQuantity" } } },
+  ]);
+  return product.productQuantity - (pending ? pending.qty : 0);
+}
+
 /**
  * addToCart
  * Adds a product to the cart, or adds to its quantity if it's already there (customer screen 3.2).
@@ -70,13 +80,14 @@ async function addToCart(req, res) {
     if (!mongoose.isValidObjectId(productId)) return res.status(404).json({ message: "Product not found." });
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ message: "Product not found." });
-    
+
     const cart = (await Cart.findOne({ email: req.user.email })) || new Cart({ email: req.user.email, items: [] });
     const existing = cart.items.find((item) => item.productId.equals(product._id));
     const newQuantity = (existing ? existing.quantity : 0) + quantity;
 
-    if (newQuantity > product.productQuantity) {
-      return res.status(400).json({ message: `Only ${product.productQuantity} ${product.unit} left in stock.` });
+    const available = await availableStock(product);
+    if (newQuantity > available) {
+      return res.status(400).json({ message: `Only ${Math.max(available, 0)} ${product.unit} available.` });
     }
 
     if (existing) existing.quantity = newQuantity;
@@ -110,8 +121,9 @@ async function updateCartItem(req, res) {
     if (!item) return res.status(404).json({ message: "That product isn't in your cart." });
 
     const product = await Product.findById(req.params.productId);
-    if (product && quantity > product.productQuantity) {
-      return res.status(400).json({ message: `Only ${product.productQuantity} ${product.unit} left in stock.` });
+    const available = product ? await availableStock(product) : 0;
+    if (product && quantity > available) {
+      return res.status(400).json({ message: `Only ${Math.max(available, 0)} ${product.unit} available.` });
     }
 
     item.quantity = quantity;
