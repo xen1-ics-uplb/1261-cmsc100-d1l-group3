@@ -1,11 +1,6 @@
-function Button({ children, onClick, type = "button", variant = "primary", disabled = false }) {
+function Button({ children, type = "button", variant = "primary", ...rest }) {
   return (
-    <button
-      type={type}
-      className={`common-button ${variant}`}
-      onClick={onClick}
-      disabled={disabled}
-    >
+    <button type={type} className={`common-button ${variant}`} {...rest}>
       {children}
     </button>
   );
