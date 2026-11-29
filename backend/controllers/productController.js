@@ -25,7 +25,11 @@ async function getProducts(req, res) {
   try {
     const field = SORT_FIELDS[req.query.sortBy] || "productName";
     const direction = req.query.order === "desc" ? -1 : 1;
-    const filter = req.query.type ? { productType: Number(req.query.type) } : {};
+    const { type } = req.query;
+    if (type !== undefined && type !== "1" && type !== "2") {
+      return res.status(400).json({ message: "Product type must be 1 (Crop) or 2 (Poultry)." });
+    }
+    const filter = type ? { productType: Number(type) } : {};
     const products = await Product.find(filter).sort({ [field]: direction });
     res.json(products);
   } catch (err) {

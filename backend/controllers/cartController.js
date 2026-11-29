@@ -1,4 +1,5 @@
 // IMPORTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+const mongoose = require("mongoose");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 
@@ -66,9 +67,10 @@ async function addToCart(req, res) {
       return res.status(400).json({ message: "Quantity must be a whole number of at least 1." });
     }
 
+    if (!mongoose.isValidObjectId(productId)) return res.status(404).json({ message: "Product not found." });
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ message: "Product not found." });
-
+    
     const cart = (await Cart.findOne({ email: req.user.email })) || new Cart({ email: req.user.email, items: [] });
     const existing = cart.items.find((item) => item.productId.equals(product._id));
     const newQuantity = (existing ? existing.quantity : 0) + quantity;
