@@ -19,15 +19,39 @@ TBA (guides to be added once frontend is available)
 
 **Requirements:** Node.js 18+, MongoDB Community Server running locally, MongoDB Compass (optional)
 
-**Backend**
-1. `cd server`
-2. `npm install`
-3. `npm run dev`
+### First time setup
 
-**Frontend** (second terminal)
-1. `cd client`
-2. `npm install`
-3. `npm run dev`
+1. Make sure MongoDB is running (it uses the `kubo` database on `localhost:27017`).
+2. In the `backend` folder, create a file named `.env` with this line (any long random text works):
+   ```
+   JWT_SECRET=replace-with-any-long-random-text
+   ```
+3. Install and start the **backend**:
+   ```
+   cd backend
+   npm install
+   node seed.js
+   npm run dev
+   ```
+   `node seed.js` creates two test accounts (password `password123` for both):
+   - Customer: `customer@test.com`
+   - Merchant: `merchant@test.com`
+4. In a **second terminal**, install and start the **frontend**:
+   ```
+   cd frontend
+   npm install
+   npm run dev
+   ```
+5. Open http://localhost:5173
+
+### Running it again
+
+1. Make sure MongoDB is running.
+2. Terminal 1: `cd backend` then `npm run dev`
+3. Terminal 2: `cd frontend` then `npm run dev`
+4. Open http://localhost:5173
+
+If pulling new changes, run `npm install` in both folders first.
 
 ## Team
 

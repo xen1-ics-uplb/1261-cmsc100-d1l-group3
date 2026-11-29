@@ -18,18 +18,31 @@ const Order = require("../models/Order");
  */
 async function checkout(req, res) {
   try {
-    const cart = await Cart.findOne({ email: req.user.email }).populate("items.productId");
-    const items = cart ? cart.items.filter((item) => item.productId) : [];
+    const taken = await Cart.findOneAndUpdate(
+      { email: req.user.email, "items.0": { $exists: true } },
+      { $set: { items: [] } }
+    ).populate("items.productId"); // returns the cart BEFORE it was emptied
+    
+    const items = taken ? taken.items.filter(i => i.productId) : [];
 
     if (items.length === 0) {
       return res.status(400).json({ message: "Your cart is empty." });
     }
 
+    const pending = await Order.aggregate([
+      { $match: { orderStatus: 0, productId: { $in: items.map(i => i.productId._id) } } },
+      { $group: { _id: "$productId", qty: { $sum: "$orderQuantity" } } },
+    ]);
+    const pendingQty = Object.fromEntries(pending.map(p => [String(p._id), p.qty]));
+
     for (const item of items) {
-      if (item.quantity > item.productId.productQuantity) {
-        return res.status(400).json({
-          message: `Only ${item.productId.productQuantity} ${item.productId.unit} of ${item.productId.productName} left. Update your cart.`,
-        });
+      const available = item.productId.productQuantity - (pendingQty[String(item.productId._id)] || 0);
+      if (item.quantity > available) {
+        await Cart.updateOne(
+          { email: req.user.email },
+          { $set: { items: items.map((i) => ({ productId: i.productId._id, quantity: i.quantity })) } }
+        );
+        return res.status(400).json({ message: `Only ${Math.max(available, 0)} ${item.productId.unit} of ${item.productId.productName} available. Update your cart.` });
       }
     }
 
@@ -43,10 +56,7 @@ async function checkout(req, res) {
         time,
         priceAtOrder: item.productId.price,
       }))
-    );
-
-    cart.items = [];
-    await cart.save();
+    );  
 
     res.status(201).json({ message: "Order placed. Pay cash on delivery once the DA confirms.", orders });
   } catch (err) {
