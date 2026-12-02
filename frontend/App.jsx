@@ -8,14 +8,18 @@ import {
   setUnauthorizedHandler
 } from "./services/client";
 import {
-  getProducts,
+  getProducts, 
   getCart,
   addToCart,
   updateCartItem,
   removeCartItem,
   checkout,
   getMyOrders,
-  cancelOrder
+  cancelOrder,
+  getAllOrders, 
+  setOrderStatus, 
+  getUsers, 
+  promoteUser
 } from "./services/shop";
 import Toast from "./components/common/Toast"
 
@@ -292,58 +296,65 @@ function App() {
   }
 
   // Add merchant product
-  function handleAddProduct(productData) {
-    const newProduct = {
-      ...productData,
-      _id: "mock-product-" + Date.now()
-    };
-
-    setProducts((currentProducts) => [
-      ...currentProducts,
-      newProduct
-    ]);
+  async function handleAddProduct(productData) {
+    try {
+      await api("/products", { method: "POST", body: productData });
+      return await loadProducts();   // reload from the database
+    } catch (err) {
+      return err.message;
+    }
   }
 
   // Edit merchant product
-  function handleEditProduct(productId, productData) {
-    setProducts((currentProducts) =>
-      currentProducts.map((product) =>
-        product._id === productId
-          ? { ...product, ...productData }
-          : product
-      )
-    );
-  }
-
-  // Confirm pending order
-  function handleConfirmOrder(selectedOrder) {
-    if (selectedOrder.orderStatus !== 0) {
-      return;
+  async function handleEditProduct(productId, productData) {
+    try {
+      await api(`/products/${productId}`, { method: "PUT", body: productData });
+      return await loadProducts();
+    } catch (err) {
+      return err.message;
     }
-
-    setOrders((currentOrders) =>
-      currentOrders.map((order) =>
-        order._id === selectedOrder._id
-          ? { ...order, orderStatus: 1 }
-          : order
-      )
-    );
   }
 
-  // Promote customer to merchant
-  function handlePromoteUser(selectedUser) {
-    if (selectedUser.userType !== "customer") {
-      return;
-    }
-
-    setUsers((currentUsers) =>
-      currentUsers.map((user) =>
-        user._id === selectedUser._id
-          ? { ...user, userType: "merchant" }
-          : user
-      )
-    );
+// Loads all orders into api
+async function loadOrders() {
+  try {
+    setOrders(await getAllOrders());
+    return null;
+  } catch (err) {
+    return err.message;
   }
+}
+
+// Order confirmation
+async function handleConfirmOrder(selectedOrder) {
+  try {
+    await setOrderStatus(selectedOrder._id, 1);
+    return await loadOrders();
+  } catch (err) {
+    return err.message;
+  }
+}
+
+// Loads all users into api
+async function loadUsers() {
+  try {
+    const data = await getUsers(); // { totalCustomers, totalMerchants, users }
+    setUsers(data.users);
+    return null;
+  } catch (err) {
+    return err.message;
+  }
+}
+
+// Promote user to merchant
+async function handlePromoteUser(selectedUser) {
+  try {
+    await promoteUser(selectedUser._id);
+    return await loadUsers();
+  } catch (err) {
+    return err.message;
+  }
+}
 
   // Total units in the cart, shown as "Cart (n)"
   const cartCount = cart.totalQuantity;

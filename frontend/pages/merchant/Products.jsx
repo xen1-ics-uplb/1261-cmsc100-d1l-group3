@@ -61,32 +61,35 @@ function Products({
     setShowForm(true);
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     const productData = {
-        productName: formData.productName,
-        productDescription: formData.productDescription,
-        productType: Number(formData.productType),
-        price: Number(formData.price),
-        unit: formData.unit,
-        productQuantity: Number(formData.productQuantity)
-    };
+    productName: formData.productName,
+    productDescription: formData.productDescription,
+    productType: Number(formData.productType),
+    price: Number(formData.price),
+    unit: formData.unit,
+    productQuantity: Number(formData.productQuantity)
+  };
 
     if (
-        !Number.isFinite(productData.price) ||
-        productData.price <= 0 ||
-        !Number.isInteger(productData.productQuantity) ||
-        productData.productQuantity < 0
+    !Number.isFinite(productData.price) ||
+    productData.price <= 0 ||
+    !Number.isInteger(productData.productQuantity) ||
+    productData.productQuantity < 0
     ) {
-        alert("Please enter a valid price and stock quantity.");
-        return;
+    alert("Please enter a valid price and stock quantity.");
+    return;
     }
 
-    if (editingProduct) {
-        onEditProduct(editingProduct._id, productData);
-    } else {
-        onAddProduct(productData);
+    const error = editingProduct
+      ? await onEditProduct(editingProduct._id, productData)
+      : await onAddProduct(productData);
+
+    if (error) {
+      alert(error); // keeps the form open so nothing is lost
+      return;
     }
 
     setShowForm(false);

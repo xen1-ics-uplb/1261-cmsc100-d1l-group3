@@ -78,6 +78,7 @@ async function addProduct(req, res) {
  * Returns: 200 with the updated product on success; 404 if not found; 400 if invalid.
  */
 async function updateProduct(req, res) {
+  console.log("PUT body:", req.body);
   try {
     const product = await Product.findByIdAndUpdate(req.params.id, req.body, {
       returnDocument: "after", // return the product after the update
