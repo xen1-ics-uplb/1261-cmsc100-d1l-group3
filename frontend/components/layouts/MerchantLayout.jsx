@@ -1,3 +1,5 @@
+import logo from "../../assets/logos/light-kubo-icon.png";
+
 function MerchantLayout({ children, activePage, onNavigate }) {
   const pages = [
     { label: "Dashboard", page: "dashboard" },
@@ -10,8 +12,10 @@ function MerchantLayout({ children, activePage, onNavigate }) {
   return (
     <div className="merchant-layout">
       <aside className="merchant-sidebar">
-        <h2>Kubo</h2>
-        <p>DA Merchant</p>
+        <div className="merchant-brand">
+          <img src={logo} alt="Kubo logo" className="merchant-logo" />
+          <h2>Kubo</h2>
+        </div>
 
         <nav className="merchant-nav">
           {pages.map((item) => (
