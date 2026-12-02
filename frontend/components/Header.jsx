@@ -5,7 +5,7 @@ function Header({ activeCategory, onCategoryChange }) {
 
   return (
     <header className="store-header">
-      <h1 className="store-name">Kubo</h1>
+      <h1 className="store-name">Marketplace</h1>
 
       <nav className="navigation">
         {categories.map((category) => (
