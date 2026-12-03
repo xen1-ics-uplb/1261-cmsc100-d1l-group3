@@ -8,6 +8,8 @@ function Users({ users, onPromoteUser, onNavigate }) {
   const [selectedUser, setSelectedUser] = useState(null);
   const [promoteUser, setPromoteUser] = useState(null);
   const [filter, setFilter] = useState("all");
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const filteredUsers = users.filter((user) => {
     if (filter === "all") {
@@ -25,13 +27,31 @@ function Users({ users, onPromoteUser, onNavigate }) {
     ].filter(Boolean).join(" ");
   }
 
-  function handlePromote() {
-    if (promoteUser && promoteUser.userType === "customer") {
-      onPromoteUser(promoteUser);
+  async function handlePromote() {
+    if (!promoteUser || promoteUser.userType !== "customer") {
+      return;
     }
 
+    setError(null);
+    setSubmitting(true);
     setPromoteUser(null);
     setSelectedUser(null);
+    try {
+      const errMessage = await onPromoteUser(promoteUser);
+      if (errMessage) {
+        setError(errMessage);
+        return;
+      }
+
+      setSelectedUser((prev) =>
+        prev && prev._id === promoteUser._id
+          ? { ...prev, userType: "merchant"}
+          : null
+      );
+      setPromoteUser(null);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const columns = [
