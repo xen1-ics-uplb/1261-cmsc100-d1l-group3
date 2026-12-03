@@ -39,12 +39,6 @@ import Users from "./pages/merchant/Users";
 import Dashboard from "./pages/merchant/Dashboard";
 import SalesReport from "./pages/merchant/SalesReport";
 
-// Mock data (merchant side only; soon to be integrated with backend)
-import {
-  mockOrders,
-  mockUsers
-} from "./data/mockData";
-
 import "./App.css";
 
 // Same shape the backend returns for GET /api/cart
@@ -54,8 +48,8 @@ function App() {
   const [currentPage, setCurrentPage] = useState("landing");
 
   const [products, setProducts] = useState([]);
-  const [orders, setOrders] = useState(mockOrders);
-  const [users, setUsers] = useState(mockUsers);
+  const [orders, setOrders] = useState([]);
+  const [users, setUsers] = useState([]);
   const [notice, setNotice] = useState("");
 
   const [currentUser, setCurrentUser] = useState(null);
@@ -82,6 +76,8 @@ function App() {
           loadCart();
           setCurrentPage("shop");
         } else {
+          loadUsers();
+          loadOrders();
           setCurrentPage("dashboard");
         }
       })
@@ -108,6 +104,14 @@ function App() {
       clearToken();
       resetSession();
       return;
+    }
+
+    if (page === "users" || page === "dashboard") {
+      loadUsers();
+    }
+
+    if (page === "orders" || page === "dashboard" || page === "sales-report") {
+      loadOrders();
     }
 
     const customerPages = ["shop", "cart", "my-orders"];
@@ -166,6 +170,11 @@ function App() {
       const user = await signIn(formData.email, formData.password, "merchant");
       setCurrentUser(user);
       setCart(EMPTY_CART);
+      await Promise.all([
+        loadUsers(),
+        loadOrders()
+      ]);
+
       setCurrentPage("dashboard");
       return null;
     } catch (err) {
