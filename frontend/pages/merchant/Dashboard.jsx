@@ -41,11 +41,19 @@ function Dashboard({ products, orders, users, onNavigate }) {
 
   // Find the name of a product
   function getProductName(productId) {
+    if (!productId) return "Product unavailable";
+
+    // Handle populated product objects
+    if (typeof productId === "object") {
+      return productId.productName || "Product unavailable";
+    }
+
+    // Handle product IDs
     const product = products.find(
       (item) => item._id === productId
     );
 
-    return product ? product.productName : "Unknown Product";
+    return product ? product.productName : "Product unavailable";
   }
 
   // Format amounts in Philippine pesos

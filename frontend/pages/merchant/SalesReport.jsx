@@ -10,15 +10,45 @@ function SalesReport({ products, orders, onNavigate }) {
     (order) => order.orderStatus === 1
   );
 
+  // Formatting for readability
+  function formatDate(date) {
+    if (!date) return "N/A";
+
+    return new Date(date).toLocaleDateString("en-PH", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "short",
+      day: "2-digit"
+    });
+  }
+
+  function formatTime(date) {
+    if (!date) return "N/A";
+
+    return new Date(date).toLocaleTimeString("en-PH", {
+      timeZone: "Asia/Manila",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true
+    });
+  }
+
   // Filter completed orders by date
   const filteredOrders = completedOrders.filter((order) => {
-    if (startDate && order.dateOrdered < startDate) {
-      return false;
-    }
+    const orderDate = new Date(order.dateOrdered);
 
-    if (endDate && order.dateOrdered > endDate) {
-      return false;
-    }
+    if (isNaN(orderDate.getTime())) return false;
+
+    const phDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(orderDate);
+
+    if (startDate && phDate < startDate) return false;
+    if (endDate && phDate > endDate) return false;
 
     return true;
   });
@@ -36,13 +66,21 @@ function SalesReport({ products, orders, onNavigate }) {
     0
   );
 
-  // Get a product name using its ID
+  // Find the name of a product
   function getProductName(productId) {
+    if (!productId) return "Product unavailable";
+
+    // Handle populated product objects
+    if (typeof productId === "object") {
+      return productId.productName || "Product unavailable";
+    }
+
+    // Handle product IDs
     const product = products.find(
       (item) => item._id === productId
     );
 
-    return product ? product.productName : "Unknown Product";
+    return product ? product.productName : "Product unavailable";
   }
 
   // Format prices
@@ -188,6 +226,7 @@ function SalesReport({ products, orders, onNavigate }) {
                 <thead>
                   <tr>
                     <th>Date</th>
+                    <th>Time</th>
                     <th>Product</th>
                     <th>Customer</th>
                     <th>Quantity</th>
@@ -199,7 +238,8 @@ function SalesReport({ products, orders, onNavigate }) {
                 <tbody>
                   {filteredOrders.map((order) => (
                     <tr key={order._id}>
-                      <td>{order.dateOrdered}</td>
+                      <td>{formatDate(order.dateOrdered)}</td>
+                      <td>{formatTime(order.dateOrdered)}</td>
                       <td>{getProductName(order.productId)}</td>
                       <td>{order.email}</td>
                       <td>{order.orderQuantity}</td>

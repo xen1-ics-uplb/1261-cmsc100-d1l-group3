@@ -18,11 +18,19 @@ function Orders({ orders, products, onConfirmOrder, onNavigate }) {
   });
 
   function getProductName(productId) {
-    const product = products.find(
-      (item) => item._id === productId
-    );
+  if (!productId) return "Product unavailable";
 
-    return product ? product.productName : "Product unavailable";
+  // Handle populated product objects
+  if (typeof productId === "object") {
+    return productId.productName || "Product unavailable";
+  }
+
+  // Handle product IDs
+  const product = products.find(
+    (item) => item._id === productId
+  );
+
+  return product ? product.productName : "Product unavailable";
   }
 
   function handleConfirm() {
@@ -48,7 +56,38 @@ function Orders({ orders, products, onConfirmOrder, onNavigate }) {
         "₱" + (order.priceAtOrder * order.orderQuantity)
           .toLocaleString("en-PH")
     },
-    { key: "dateOrdered", label: "Date" },
+
+    {
+      key: "dateOrdered",
+      label: "Date",
+      render: (order) => {
+        if (!order.dateOrdered) return "N/A";
+
+        return new Date(order.dateOrdered).toLocaleDateString("en-PH", {
+          timeZone: "Asia/Manila",
+          year: "numeric",
+          month: "short",
+          day: "2-digit"
+        });
+      }
+    },
+
+    {
+      key: "dateOrdered",
+      label: "Time",
+      render: (order) => {
+        if (!order.dateOrdered) return "N/A";
+
+        return new Date(order.dateOrdered).toLocaleTimeString("en-PH", {
+          timeZone: "Asia/Manila",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+      }
+    },
+
     {
       key: "orderStatus",
       label: "Status",
