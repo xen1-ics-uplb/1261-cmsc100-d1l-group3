@@ -6,6 +6,7 @@ import "./components/common/common.css";
 import "./components/layouts/layouts.css";
 import "./pages/customer/customer.css";
 import "./pages/merchant/merchant.css";
+import "./final-design.css";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
