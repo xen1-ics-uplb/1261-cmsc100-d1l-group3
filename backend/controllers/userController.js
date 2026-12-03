@@ -37,7 +37,7 @@ async function promoteUser(req, res) {
     const user = await User.findOneAndUpdate(
       { _id: req.params.id, userType: "customer" },
       { userType: "merchant" },
-      { returnDocument: "after" }
+      { returnDocument: "after", runValidators: true }
     ).select("-password");
     if (!user) return res.status(404).json({ message: "Customer not found." });
     res.json(user);
