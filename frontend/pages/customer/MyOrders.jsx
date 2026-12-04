@@ -54,14 +54,16 @@ function MyOrders({
       label: "Date",
       render: (order) =>
         new Date(order.dateOrdered).toLocaleDateString("en-PH", {
-          year: "numeric",
-          month: "short",
-          day: "numeric"
+          timeZone: "Asia/Manila", year: "numeric", month: "short", day: "2-digit"
         })
     },
     {
-      key: "time",
-      label: "Time"
+      key: "orderTime",
+      label: "Time",
+      render: (order) =>
+        new Date(order.dateOrdered).toLocaleTimeString("en-PH", {
+          timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", hour12: true
+        })
     },
     {
       key: "orderStatus",
