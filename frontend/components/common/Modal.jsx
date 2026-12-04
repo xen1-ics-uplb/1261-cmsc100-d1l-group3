@@ -21,7 +21,7 @@ function Modal({ isOpen, title, message, onConfirm, onClose, confirmLabel = "Con
             {closeLabel}
           </Button>
 
-          <Button onClick={onConfirm}>
+          <Button variant={confirmVariant} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

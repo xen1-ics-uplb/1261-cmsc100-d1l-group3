@@ -1,5 +1,6 @@
 import { useState } from "react";
 import MerchantLayout from "../../components/layouts/MerchantLayout";
+import { formatMoney } from "../../utils/format";
 
 function SalesReport({ products, orders, onNavigate }) {
   const [startDate, setStartDate] = useState("");
@@ -91,14 +92,6 @@ function SalesReport({ products, orders, onNavigate }) {
     );
 
     return product ? product.productName : "Product unavailable";
-  }
-
-  // Format prices
-  function formatMoney(amount) {
-    return "₱" + amount.toLocaleString("en-PH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
   }
 
   // Build sales summary for each product
