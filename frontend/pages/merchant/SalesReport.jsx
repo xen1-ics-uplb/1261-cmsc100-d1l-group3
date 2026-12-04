@@ -4,6 +4,22 @@ import MerchantLayout from "../../components/layouts/MerchantLayout";
 function SalesReport({ products, orders, onNavigate }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [period, setPeriod] = useState("weekly"); // "weekly" | "monthly" | "annual"
+  
+  const toYMD = (d) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(d);
+
+  function quickRange(kind) {
+    const now = new Date();
+    const today = toYMD(now);
+    const [y, m] = today.split("-");
+    const start =
+      kind === "week" ? toYMD(new Date(now - 6 * 86400000))
+      : kind === "month" ? `${y}-${m}-01`
+      : `${y}-01-01`;
+    setStartDate(start);
+    setEndDate(today);
+  }
 
   // Get completed orders only
   const completedOrders = orders.filter(
@@ -60,12 +76,6 @@ function SalesReport({ products, orders, onNavigate }) {
     0
   );
 
-  // Calculate total quantity sold
-  const totalQuantity = filteredOrders.reduce(
-    (total, order) => total + order.orderQuantity,
-    0
-  );
-
   // Find the name of a product
   function getProductName(productId) {
     if (!productId) return "Product unavailable";
@@ -95,25 +105,79 @@ function SalesReport({ products, orders, onNavigate }) {
   const productSales = [];
 
   filteredOrders.forEach((order) => {
-    const existingProduct = productSales.find(
-      (item) => item.productId === order.productId
-    );
-
-    const orderRevenue =
-      order.priceAtOrder * order.orderQuantity;
+    const id = order.productId?._id ?? order.productId ?? "deleted";
+    const existingProduct = productSales.find((item) => item.productId === id);
+    const orderRevenue = order.priceAtOrder * order.orderQuantity;
 
     if (existingProduct) {
       existingProduct.quantity += order.orderQuantity;
       existingProduct.revenue += orderRevenue;
     } else {
       productSales.push({
-        productId: order.productId,
+        productId: id,
         productName: getProductName(order.productId),
         quantity: order.orderQuantity,
+        unit: order.productId?.unit ?? "",
         revenue: orderRevenue
       });
     }
   });
+
+  // Which week, month or year an order belongs to
+  // key sorts newest-first as text; label is what the table shows.
+  function periodOf(dateValue) {
+    const [y, m, d] = toYMD(new Date(dateValue)).split("-").map(Number);
+    const show = (date, options) =>
+      date.toLocaleDateString("en-PH", { timeZone: "UTC", ...options });
+
+    if (period === "annual") {
+      return { key: `${y}`, label: `${y}` };
+    }
+
+    if (period === "monthly") {
+      return {
+        key: `${y}-${String(m).padStart(2, "0")}`,
+        label: show(new Date(Date.UTC(y, m - 1, 1)), { month: "long", year: "numeric" })
+      };
+    }
+
+    // Weekly: Monday to Sunday
+    const day = new Date(Date.UTC(y, m - 1, d));
+    const monday = new Date(day - ((day.getUTCDay() + 6) % 7) * 86400000);
+    const sunday = new Date(monday.getTime() + 6 * 86400000);
+    const short = { month: "short", day: "numeric", year: "numeric" };
+    return {
+      key: monday.toISOString().slice(0, 10),
+      label: `${show(monday, short)} – ${show(sunday, short)}`
+    };
+  }
+
+  // Build one summary row per period
+  const periodMap = {};
+
+  filteredOrders.forEach((order) => {
+    const { key, label } = periodOf(order.dateOrdered);
+    const revenue = order.priceAtOrder * order.orderQuantity;
+    const name = getProductName(order.productId);
+
+    if (!periodMap[key]) {
+      periodMap[key] = { key, label, transactions: 0, revenue: 0, byProduct: {} };
+    }
+
+    const row = periodMap[key];
+    row.transactions += 1;
+    row.revenue += revenue;
+    row.byProduct[name] = (row.byProduct[name] || 0) + revenue;
+  });
+
+  const periodSales = Object.values(periodMap)
+    .sort((a, b) => b.key.localeCompare(a.key)) // newest first
+    .map((row) => ({
+      ...row,
+      topProduct: Object.entries(row.byProduct).sort((a, b) => b[1] - a[1])[0][0]
+    }));
+
+  const periodName = { weekly: "Week", monthly: "Month", annual: "Year" }[period];
 
   return (
     <MerchantLayout
@@ -163,6 +227,9 @@ function SalesReport({ products, orders, onNavigate }) {
           >
             Clear Filter
           </button>
+          <button type="button" onClick={() => quickRange("week")}>Last 7 days</button>
+          <button type="button" onClick={() => quickRange("month")}>This month</button>
+          <button type="button" onClick={() => quickRange("year")}>This year</button>
         </div>
 
         {/* Sales statistics */}
@@ -173,14 +240,55 @@ function SalesReport({ products, orders, onNavigate }) {
           </div>
 
           <div className="dashboard-stat-card">
-            <h3>Total Quantity Sold</h3>
-            <p>{totalQuantity}</p>
-          </div>
-
-          <div className="dashboard-stat-card">
             <h3>Total Revenue</h3>
             <p>{formatMoney(totalRevenue)}</p>
           </div>
+        </div>
+
+        {/* Weekly / monthly / annual summary */}
+        <div className="dashboard-section">
+          <h2>Sales Summary</h2>
+
+          <div className="merchant-filter">
+            <label htmlFor="period">Group by:</label>
+            <select
+              id="period"
+              value={period}
+              onChange={(event) => setPeriod(event.target.value)}
+            >
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="annual">Annual</option>
+            </select>
+          </div>
+
+          {periodSales.length === 0 ? (
+            <p>No completed sales found for this date range.</p>
+          ) : (
+            <div className="dashboard-table-wrapper">
+              <table className="dashboard-table">
+                <thead>
+                  <tr>
+                    <th>{periodName}</th>
+                    <th>Transactions</th>
+                    <th>Revenue</th>
+                    <th>Top Product</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {periodSales.map((row) => (
+                    <tr key={row.key}>
+                      <td>{row.label}</td>
+                      <td>{row.transactions}</td>
+                      <td>{formatMoney(row.revenue)}</td>
+                      <td>{row.topProduct}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Sales per product */}
@@ -204,7 +312,7 @@ function SalesReport({ products, orders, onNavigate }) {
                   {productSales.map((product) => (
                     <tr key={product.productId}>
                       <td>{product.productName}</td>
-                      <td>{product.quantity}</td>
+                      <td>{product.quantity} {product.unit}</td>
                       <td>{formatMoney(product.revenue)}</td>
                     </tr>
                   ))}
