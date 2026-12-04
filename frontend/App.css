@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Cubao";
-  src: url("../assets/fonts/Cubao_Free_Regular.woff2") format("woff2");
+  src: url("./assets/fonts/Cubao_Free_Regular.woff2") format("woff2");
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -8,25 +8,9 @@
 
 @font-face {
   font-family: "Cubao";
-  src: url("../assets/fonts/Cubao_Free_Wide.woff2") format("woff2");
-  font-weight: normal;
-  font-style: bold;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Hero";
-  src: url("../assets/fonts/Hero-Regular.ttf") format("tff");
-  font-weight: normal;
+  src: url("./assets/fonts/Cubao_Free_Wide.woff2") format("woff2");
+  font-weight: bold;
   font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Hero";
-  src: url("../assets/fonts/Hero-Bold.ttf") format("tff");
-  font-weight: 600px;
-  font-style: bold;
   font-display: swap;
 }
 
