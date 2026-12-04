@@ -17,8 +17,10 @@ const Order = require("../models/Order");
  *          500 on a database error.
  */
 async function checkout(req, res) {
+  let taken = null;   // the cart as it was before checkout emptied it
+  let placed = false; // true once the orders are saved
   try {
-    const taken = await Cart.findOneAndUpdate(
+    taken = await Cart.findOneAndUpdate(
       { email: req.user.email, "items.0": { $exists: true } },
       { $set: { items: [] } }
     ).populate("items.productId"); // returns the cart BEFORE it was emptied
@@ -46,7 +48,7 @@ async function checkout(req, res) {
       }
     }
 
-    const time = new Date().toTimeString().slice(0, 5); // "HH:MM"
+    const time = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit" }); // "HH:MM"
     const orders = await Order.insertMany(
       items.map((item) => ({
         productId: item.productId._id,
@@ -56,10 +58,18 @@ async function checkout(req, res) {
         time,
         priceAtOrder: item.productId.price,
       }))
-    );  
+    );
+    placed = true;
 
     res.status(201).json({ message: "Order placed. Pay cash on delivery once the DA confirms.", orders });
   } catch (err) {
+    // The cart was emptied at the start; if the orders weren't saved, give the items back
+    if (taken && !placed) {
+      const items = taken.items
+        .filter((i) => i.productId)
+        .map((i) => ({ productId: i.productId._id, quantity: i.quantity }));
+      await Cart.updateOne({ email: req.user.email }, { $set: { items } }).catch(() => {});
+    }
     res.status(500).json({ message: err.message });
   }
 }

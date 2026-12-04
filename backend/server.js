@@ -13,6 +13,8 @@ const authRoutes = require("./routes/authRoutes");
 const customerOrderRoutes = require("./routes/customerOrderRoutes");
 
 // APP SETUP ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+if (!process.env.JWT_SECRET) { console.error("JWT_SECRET is missing from backend/.env"); process.exit(1); }
+
 const PORT = process.env.PORT || 5000;
 const app = express();
 

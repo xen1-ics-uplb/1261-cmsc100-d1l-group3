@@ -111,6 +111,7 @@ async function addToCart(req, res) {
  */
 async function updateCartItem(req, res) {
   try {
+    if (!mongoose.isValidObjectId(req.params.productId)) return res.status(404).json({ message: "That product isn't in your cart." });
     const quantity = Number(req.body.quantity);
     if (!Number.isInteger(quantity) || quantity < 1) {
       return res.status(400).json({ message: "Quantity must be a whole number of at least 1." });
@@ -145,6 +146,7 @@ async function updateCartItem(req, res) {
  */
 async function removeCartItem(req, res) {
   try {
+    if (!mongoose.isValidObjectId(req.params.productId)) return res.status(404).json({ message: "That product isn't in your cart." });
     const cart = await Cart.findOne({ email: req.user.email });
     const index = cart ? cart.items.findIndex((entry) => entry.productId.equals(req.params.productId)) : -1;
     if (index === -1) return res.status(404).json({ message: "That product isn't in your cart." });
