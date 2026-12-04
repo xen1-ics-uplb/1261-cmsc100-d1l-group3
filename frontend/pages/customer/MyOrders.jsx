@@ -5,8 +5,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import Toast from "../../components/common/Toast";
-
-const peso = (amount) => "₱" + amount.toLocaleString("en-PH");
+import { formatMoney } from "../../utils/format";
 
 function MyOrders({
   orders,
@@ -42,12 +41,12 @@ function MyOrders({
     {
       key: "priceAtOrder",
       label: "Price",
-      render: (order) => peso(order.priceAtOrder)
+      render: (order) => formatMoney(order.priceAtOrder)
     },
     {
       key: "total",
       label: "Total",
-      render: (order) => peso(order.priceAtOrder * order.orderQuantity)
+      render: (order) => formatMoney(order.priceAtOrder * order.orderQuantity)
     },
     {
       key: "dateOrdered",
@@ -133,6 +132,9 @@ function MyOrders({
           isOpen={selectedOrder !== null}
           title="Cancel Order"
           message="Are you sure you want to cancel this order?"
+          confirmLabel="Yes, cancel order"
+          closeLabel="Keep order"
+          confirmVariant="danger"
           onConfirm={handleCancelOrder}
           onClose={() => setSelectedOrder(null)}
         />

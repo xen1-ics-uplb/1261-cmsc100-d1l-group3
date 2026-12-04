@@ -3,8 +3,7 @@ import CustomerLayout from "../../components/layouts/CustomerLayout";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import Toast from "../../components/common/Toast";
-
-const peso = (amount) => "₱" + amount.toLocaleString("en-PH");
+import { formatMoney } from "../../utils/format";
 
 function CartPage({
   cart,
@@ -61,7 +60,7 @@ function CartPage({
                     <h3>{product.productName}</h3>
 
                     <p>
-                      {peso(product.price)} / {product.unit}
+                      {formatMoney(product.price)} / {product.unit}
                     </p>
 
                     <div className="cart-qty">
@@ -92,7 +91,7 @@ function CartPage({
                       </Button>
                     </div>
 
-                    <p>Subtotal: {peso(lineTotal)}</p>
+                    <p>Subtotal: {formatMoney(lineTotal)}</p>
                   </div>
 
                   <Button
@@ -110,7 +109,7 @@ function CartPage({
 
               <p>Total Items: {cart.totalQuantity}</p>
 
-              <h2>Total: {peso(cart.total)}</h2>
+              <h2>Total: {formatMoney(cart.total)}</h2>
 
               <p>Payment: Cash on delivery</p>
 
@@ -131,7 +130,8 @@ function CartPage({
         <Modal
           isOpen={modalOpen}
           title="Confirm Order"
-          message={`Place this order for ${peso(cart.total)}? You'll pay cash on delivery.`}
+          message={`Place this order for ${formatMoney(cart.total)}? You'll pay cash on delivery.`}
+          confirmLabel="Place order"
           onConfirm={handlePlaceOrder}
           onClose={() => setModalOpen(false)}
         />

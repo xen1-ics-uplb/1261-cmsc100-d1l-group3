@@ -5,6 +5,7 @@ import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
 import Modal from "../../components/common/Modal";
 import Toast from "../../components/common/Toast";
+import { formatMoney } from "../../utils/format";
 
 function Products({
   products,
@@ -128,8 +129,7 @@ function Products({
     {
       key: "price",
       label: "Price",
-      render: (product) =>
-        "₱" + product.price.toLocaleString("en-PH")
+      render: (product) => formatMoney(product.price)
     },
     { key: "unit", label: "Unit" },
     { key: "productQuantity", label: "Stock" },
@@ -266,6 +266,8 @@ function Products({
           isOpen={deleting !== null}
           title="Delete Product"
           message={deleting ? `Delete ${deleting.productName}? This cannot be undone.` : ""}
+          confirmLabel="Delete"
+          confirmVariant="danger"
           onConfirm={handleDelete}
           onClose={() => setDeleting(null)}
         />

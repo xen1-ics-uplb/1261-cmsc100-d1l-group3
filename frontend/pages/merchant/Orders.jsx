@@ -5,6 +5,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import Toast from "../../components/common/Toast";
+import { formatMoney } from "../../utils/format";
 
 function Orders({ orders, products, onSetOrderStatus, onNavigate }) {
   const [pending, setPending] = useState(null); // { order, status }
@@ -53,9 +54,7 @@ function Orders({ orders, products, onSetOrderStatus, onNavigate }) {
     {
       key: "priceAtOrder",
       label: "Total",
-      render: (order) =>
-        "₱" + (order.priceAtOrder * order.orderQuantity)
-          .toLocaleString("en-PH")
+      render: (order) => formatMoney(order.priceAtOrder * order.orderQuantity)
     },
 
     {
@@ -147,6 +146,9 @@ function Orders({ orders, products, onSetOrderStatus, onNavigate }) {
               ? `${pending.status === 2 ? "Cancel" : "Mark as completed"}: ${getProductName(pending.order.productId)} ordered by ${pending.order.email}?`
               : ""
           }
+          confirmLabel={pending?.status === 2 ? "Yes, cancel order" : "Mark completed"}
+          closeLabel={pending?.status === 2 ? "Keep order" : "Back"}
+          confirmVariant={pending?.status === 2 ? "danger" : "primary"}
           onConfirm={handleStatusChange}
           onClose={() => setPending(null)}
         />

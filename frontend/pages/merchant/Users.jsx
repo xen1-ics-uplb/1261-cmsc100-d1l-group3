@@ -137,6 +137,7 @@ function Users({ users, onPromoteUser, onNavigate }) {
               ? `Promote ${getFullName(promoteUser)} to merchant?`
               : ""
           }
+          confirmLabel="Promote"
           onConfirm={handlePromote}
           onClose={() => setPromoteUser(null)}
         />
