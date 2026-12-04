@@ -40,8 +40,12 @@ Kubo is an online marketplace where customers buy crops and poultry from the Dep
 
 <img width="994" height="534" alt="image" src="https://github.com/user-attachments/assets/f600fd6b-3a35-4ecf-be2e-fbacecf28124" />
 
+<img width="698" height="466" alt="image" src="https://github.com/user-attachments/assets/161e66ae-7042-4e92-8b2e-c57d959f6cda" />
 
-TBA (frontend pending)
+<img width="890" height="467" alt="image" src="https://github.com/user-attachments/assets/bcba0ef0-a933-400f-adc8-d23daa8a19bc" />
+
+<img width="994" height="602" alt="image" src="https://github.com/user-attachments/assets/9118d60d-e755-4476-9dae-ba56964430bd" />
+
 
 ## How to Use
 
