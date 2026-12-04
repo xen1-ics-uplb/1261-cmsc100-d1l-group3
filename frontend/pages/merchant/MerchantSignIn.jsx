@@ -2,7 +2,6 @@ import { useState } from "react";
 import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
 import Toast from "../../components/common/Toast";
-import { signIn } from "../../services/client";
 
 function MerchantSignIn({ onNavigate, onSignIn }) {
   const [formData, setFormData] = useState({
@@ -11,6 +10,7 @@ function MerchantSignIn({ onNavigate, onSignIn }) {
   });
 
   const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(event) {
     setFormData({
@@ -21,12 +21,10 @@ function MerchantSignIn({ onNavigate, onSignIn }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-
+    setSubmitting(true);
     const error = await onSignIn(formData);
-
-    if (error) {
-      setMessage(error);
-    }
+    setSubmitting(false);
+    if (error) setMessage(error);
   }
 
   return (
@@ -56,8 +54,8 @@ function MerchantSignIn({ onNavigate, onSignIn }) {
             required
           />
 
-          <Button type="submit">
-            Sign in
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Signing in..." : "Sign in"}
           </Button>
         </form>
 

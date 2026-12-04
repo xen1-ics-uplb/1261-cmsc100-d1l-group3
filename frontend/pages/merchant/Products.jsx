@@ -59,7 +59,7 @@ function Products({
 
     setFormData({
       productName: product.productName,
-      productDescription: product.productDescription,
+      productDescription: product.productDescription ?? "",
       productType: product.productType,
       price: product.price,
       unit: product.unit,
@@ -199,7 +199,7 @@ function Products({
               <FormField
                 label="Price"
                 name="price"
-                type="number"
+                type="number" step="0.01" min="0.01"
                 value={formData.price}
                 onChange={handleChange}
                 required
@@ -223,7 +223,7 @@ function Products({
               <FormField
                 label="Available quantity"
                 name="productQuantity"
-                type="number"
+                type="number" step="1" min="0"
                 value={formData.productQuantity}
                 onChange={handleChange}
                 required
