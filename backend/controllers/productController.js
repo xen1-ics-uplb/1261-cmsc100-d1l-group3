@@ -1,5 +1,6 @@
 // IMPORTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const Product = require("../models/Product");
+const Order = require("../models/Order");
 
 // CONSTANTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -100,6 +101,9 @@ async function updateProduct(req, res) {
  */
 async function deleteProduct(req, res) {
   try {
+    if (await Order.exists({ productId: req.params.id, orderStatus: 0 })) {
+      return res.status(400).json({ message: "This product has pending orders. Confirm or cancel them first." });
+    }
     const product = await Product.findByIdAndDelete(req.params.id);
     if (!product) return res.status(404).json({ message: "Product not found." });
     res.json({ message: "Product deleted." });
