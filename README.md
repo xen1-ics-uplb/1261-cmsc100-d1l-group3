@@ -5,7 +5,23 @@ Section D1L | Group 3
 
 ## Project Features
 
-TBA (features still being implemented)
+Kubo is an online marketplace where customers buy crops and poultry from the Department of Agriculture (DA), and DA merchants manage the catalog, orders and sales.
+
+### Customer
+
+- **Sign up and sign in.** Customers create an account with their name, email and a password of at least 8 characters. The session stays signed in for one day, even after a page refresh.
+- **Shop.** Customers browse products by category (All, Crops, Poultry) and sort by name, type, price or stock, ascending or descending.
+- **Cart.** Customers add products, change quantities with − / +, and remove items. The cart is saved in the database, so it is still there after signing out. A product can't be added past its available stock.
+- **Checkout.** Payment is cash on delivery. Placing an order turns each cart item into a Pending order and empties the cart.
+- **My Orders.** Customers see every order with its price, total, date, time and status (Pending, Completed or Canceled). An order can be canceled while it is still Pending.
+
+### Merchant (DA)
+
+- **Dashboard.** Shows total products, orders, customers, pending and completed orders, and total revenue. It also lists products with 5 or fewer units left and the five most recent orders.
+- **Products.** Merchants add, edit and delete products: name, description, type, price, unit (kg, tray or piece) and stock. Restocking is done by editing the stock. A product with pending orders can't be deleted.
+- **Orders.** Merchants filter orders by status and confirm or cancel Pending orders. Stock only goes down when an order is confirmed, and an order can't be confirmed if there isn't enough stock.
+- **Users.** Merchants list all users, filter by account type, view a user's details, and promote a customer to merchant.
+- **Sales Report.** Covers completed orders only, filtered by a date range or a quick range (last 7 days, this month, this year). It shows total orders, quantity and revenue, a weekly, monthly or annual summary with each period's top product, sales per product, and every completed order. Revenue uses the price at the time of the order, so later price changes don't affect past sales. Dates follow Philippine time.
 
 ## Website Walkthrough
 <img width="1099" height="484" alt="image" src="https://github.com/user-attachments/assets/3361c251-746b-4c7f-a9ac-f0ab3f35617b" />
@@ -20,7 +36,28 @@ TBA (frontend pending)
 
 ## How to Use
 
-TBA (guides to be added once frontend is available)
+Start the app first (see [How to Run](#how-to-run)), then open http://localhost:5173.
+
+### As a customer
+
+1. On the landing page, click **Sign up** and create an account, or click **Sign in** and use `customer@test.com` / `password123`.
+2. In **Shop**, pick a category or a sort order, then click **Add to cart** on a product.
+3. Click **Cart** in the top bar. Adjust quantities with − / +, or click **Remove**.
+4. Click **Place Order**, then confirm. You'll be taken to **My Orders**.
+5. In **My Orders**, click **Cancel** on a Pending order if you change your mind.
+6. Click **Log out** when done.
+
+### As a merchant
+
+1. On the landing page, click **Merchant sign in** and use `merchant@test.com` / `password123`.
+2. **Products:** click **Add Product** to add one, or **Edit** / **Delete** on a row.
+3. **Orders:** click **Confirm** to complete a Pending order (this takes the stock) or **Cancel** to cancel it.
+4. **Users:** click **View Details** on a user, then **Promote to Merchant** to give a customer merchant access.
+5. **Sales Report:** choose a start and end date or a quick range, and pick **Weekly**, **Monthly** or **Annual** for the summary. Click **Clear Filter** to see all completed sales.
+6. **Dashboard:** check stock alerts and recent orders at a glance.
+
+A customer account can't sign in on the merchant page, and a merchant account can't sign in on the customer page.
+
 
 ## How to Run
 
