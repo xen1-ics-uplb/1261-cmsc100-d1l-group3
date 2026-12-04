@@ -10,6 +10,9 @@ TBA (features still being implemented)
 ## Website Walkthrough
 <img width="1103" height="486" alt="image" src="https://github.com/user-attachments/assets/7e3dffdc-5ce2-43b5-b455-4e0a55c9e90b" />
 
+<img width="1187" height="666" alt="image" src="https://github.com/user-attachments/assets/74a1532b-481d-4466-b2b0-240725f905c9" />
+
+
 TBA (frontend pending)
 
 ## How to Use
