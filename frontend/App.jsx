@@ -135,6 +135,11 @@ function App() {
         setCurrentPage("signin");
         return;
       }
+
+      // Refresh on every click, even on the page already open, so the customer
+      // sees the merchant's latest changes (order status, prices, stock)
+      if (page === "my-orders") loadMyOrders();
+      if (page === "cart") loadCart();
     }
 
     if (merchantPages.includes(page)) {
