@@ -16,7 +16,7 @@ const productSchema = new mongoose.Schema({
   productDescription: { type: String },
   productType: { type: Number, enum: [1, 2], required: true },
   productQuantity: { type: Number, required: true, min: 0 },
-  price: { type: Number, required: true, min: 0 },
+  price: { type: Number, required: true, min: [0.01, "Price must be more than ₱0."] },
   unit: { type: String, required: true },
 });
 

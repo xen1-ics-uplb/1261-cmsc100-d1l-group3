@@ -18,7 +18,6 @@ const { requireAuth, requireMerchant } = require("../middleware/auth");
  *   POST   /       add a product
  *   PUT    /:id    edit a product (also used for restocking)
  *   DELETE /:id    delete a product
- * Note: sign-in and merchant-only protection are added in Milestone 2.
  */
 const router = express.Router();
 

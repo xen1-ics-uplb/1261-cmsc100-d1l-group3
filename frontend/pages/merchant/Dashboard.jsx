@@ -1,6 +1,7 @@
 import MerchantLayout from "../../components/layouts/MerchantLayout";
 import Button from "../../components/common/Button";
 import StatusBadge from "../../components/common/StatusBadge";
+import { formatMoney } from "../../utils/format";
 
 function Dashboard({ products, orders, users, onNavigate }) {
   // Count all products
@@ -54,14 +55,6 @@ function Dashboard({ products, orders, users, onNavigate }) {
     );
 
     return product ? product.productName : "Product unavailable";
-  }
-
-  // Format amounts in Philippine pesos
-  function formatMoney(amount) {
-    return "₱" + amount.toLocaleString("en-PH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
   }
 
   return (

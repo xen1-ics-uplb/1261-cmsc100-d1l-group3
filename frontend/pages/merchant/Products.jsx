@@ -3,16 +3,24 @@ import MerchantLayout from "../../components/layouts/MerchantLayout";
 import DataTable from "../../components/common/DataTables";
 import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
+import Modal from "../../components/common/Modal";
+import Toast from "../../components/common/Toast";
+import { formatMoney } from "../../utils/format";
 
 function Products({
   products,
   onAddProduct,
   onEditProduct,
+  onDeleteProduct,
   onNavigate
 }) {
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
-
+  const [deleting, setDeleting] = useState(null);
+  const [message, setMessage] = useState("");
+  const [sortBy, setSortBy] = useState("productName");
+  const [order, setOrder] = useState("asc");
+  
   const [formData, setFormData] = useState({
     productName: "",
     productDescription: "",
@@ -79,8 +87,8 @@ function Products({
     !Number.isInteger(productData.productQuantity) ||
     productData.productQuantity < 0
     ) {
-    alert("Please enter a valid price and stock quantity.");
-    return;
+      setMessage("Please enter a valid price and stock quantity.");
+      return;
     }
 
     const error = editingProduct
@@ -88,7 +96,7 @@ function Products({
       : await onAddProduct(productData);
 
     if (error) {
-      alert(error); // keeps the form open so nothing is lost
+      setMessage(error); // keeps the form open so nothing is lost
       return;
     }
 
@@ -96,6 +104,20 @@ function Products({
     setEditingProduct(null);
   }
 
+  async function handleDelete() {
+    const product = deleting;
+    setDeleting(null);
+    const error = await onDeleteProduct(product._id);
+    if (error) setMessage(error);
+  }
+
+  const sortedProducts = [...products].sort((a, b) => {
+    const x = a[sortBy];
+    const y = b[sortBy];
+    const result = typeof x === "string" ? x.localeCompare(y) : x - y;
+    return order === "asc" ? result : -result;
+  });
+    
   const columns = [
     { key: "productName", label: "Product" },
     {
@@ -107,8 +129,7 @@ function Products({
     {
       key: "price",
       label: "Price",
-      render: (product) =>
-        "₱" + product.price.toLocaleString("en-PH")
+      render: (product) => formatMoney(product.price)
     },
     { key: "unit", label: "Unit" },
     { key: "productQuantity", label: "Stock" },
@@ -116,12 +137,10 @@ function Products({
       key: "actions",
       label: "Action",
       render: (product) => (
-        <Button
-          variant="secondary"
-          onClick={() => handleEdit(product)}
-        >
-          Edit
-        </Button>
+        <div className="merchant-form-actions">
+          <Button variant="secondary" onClick={() => handleEdit(product)}>Edit</Button>
+          <Button variant="danger" onClick={() => setDeleting(product)}>Delete</Button>
+        </div>
       )
     }
   ];
@@ -225,11 +244,34 @@ function Products({
             </form>
           </div>
         ) : (
-          <DataTable
-            columns={columns}
-            data={products}
-          />
+          <>
+            <div className="merchant-filter">
+              <label htmlFor="productSort">Sort by:</label>
+              <select id="productSort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                <option value="productName">Name</option>
+                <option value="productType">Type</option>
+                <option value="price">Price</option>
+                <option value="productQuantity">Stock</option>
+              </select>
+              <select aria-label="Sort order" value={order} onChange={(e) => setOrder(e.target.value)}>
+                <option value="asc">Ascending</option>
+                <option value="desc">Descending</option>
+              </select>
+            </div>
+            <DataTable columns={columns} data={sortedProducts} />
+          </>
         )}
+
+        <Modal
+          isOpen={deleting !== null}
+          title="Delete Product"
+          message={deleting ? `Delete ${deleting.productName}? This cannot be undone.` : ""}
+          confirmLabel="Delete"
+          confirmVariant="danger"
+          onConfirm={handleDelete}
+          onClose={() => setDeleting(null)}
+        />
+        <Toast message={message} type="error" onClose={() => setMessage("")} />
       </div>
     </MerchantLayout>
   );

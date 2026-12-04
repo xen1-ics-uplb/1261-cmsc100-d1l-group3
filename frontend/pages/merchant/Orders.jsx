@@ -4,11 +4,14 @@ import DataTable from "../../components/common/DataTables";
 import StatusBadge from "../../components/common/StatusBadge";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
+import Toast from "../../components/common/Toast";
+import { formatMoney } from "../../utils/format";
 
-function Orders({ orders, products, onConfirmOrder, onNavigate }) {
-  const [selectedOrder, setSelectedOrder] = useState(null);
+function Orders({ orders, products, onSetOrderStatus, onNavigate }) {
+  const [pending, setPending] = useState(null); // { order, status }
   const [filter, setFilter] = useState("all");
-
+  const [message, setMessage] = useState("");
+  
   const filteredOrders = orders.filter((order) => {
     if (filter === "all") {
       return true;
@@ -33,12 +36,11 @@ function Orders({ orders, products, onConfirmOrder, onNavigate }) {
   return product ? product.productName : "Product unavailable";
   }
 
-  function handleConfirm() {
-    if (selectedOrder && selectedOrder.orderStatus === 0) {
-      onConfirmOrder(selectedOrder);
-    }
-
-    setSelectedOrder(null);
+  async function handleStatusChange() {
+    const { order, status } = pending;
+    setPending(null);
+    const error = await onSetOrderStatus(order, status);
+    if (error) setMessage(error);
   }
 
   const columns = [
@@ -52,9 +54,7 @@ function Orders({ orders, products, onConfirmOrder, onNavigate }) {
     {
       key: "priceAtOrder",
       label: "Total",
-      render: (order) =>
-        "₱" + (order.priceAtOrder * order.orderQuantity)
-          .toLocaleString("en-PH")
+      render: (order) => formatMoney(order.priceAtOrder * order.orderQuantity)
     },
 
     {
@@ -73,7 +73,7 @@ function Orders({ orders, products, onConfirmOrder, onNavigate }) {
     },
 
     {
-      key: "dateOrdered",
+      key: "orderTime",
       label: "Time",
       render: (order) => {
         if (!order.dateOrdered) return "N/A";
@@ -100,12 +100,11 @@ function Orders({ orders, products, onConfirmOrder, onNavigate }) {
       label: "Action",
       render: (order) =>
         order.orderStatus === 0 ? (
-          <Button onClick={() => setSelectedOrder(order)}>
-            Confirm
-          </Button>
-        ) : (
-          "No action"
-        )
+          <div className="merchant-form-actions">
+            <Button onClick={() => setPending({ order, status: 1 })}>Confirm</Button>
+            <Button variant="danger" onClick={() => setPending({ order, status: 2 })}>Cancel</Button>
+          </div>
+        ) : "No action"
     }
   ];
 
@@ -140,16 +139,20 @@ function Orders({ orders, products, onConfirmOrder, onNavigate }) {
         />
 
         <Modal
-          isOpen={selectedOrder !== null}
-          title="Confirm Order"
+          isOpen={pending !== null}
+          title={pending?.status === 2 ? "Cancel Order" : "Confirm Order"}
           message={
-            selectedOrder
-              ? `Mark ${getProductName(selectedOrder.productId)} ordered by ${selectedOrder.email} as completed?`
+            pending
+              ? `${pending.status === 2 ? "Cancel" : "Mark as completed"}: ${getProductName(pending.order.productId)} ordered by ${pending.order.email}?`
               : ""
           }
-          onConfirm={handleConfirm}
-          onClose={() => setSelectedOrder(null)}
+          confirmLabel={pending?.status === 2 ? "Yes, cancel order" : "Mark completed"}
+          closeLabel={pending?.status === 2 ? "Keep order" : "Back"}
+          confirmVariant={pending?.status === 2 ? "danger" : "primary"}
+          onConfirm={handleStatusChange}
+          onClose={() => setPending(null)}
         />
+        <Toast message={message} type="error" onClose={() => setMessage("")} />
       </div>
     </MerchantLayout>
   );

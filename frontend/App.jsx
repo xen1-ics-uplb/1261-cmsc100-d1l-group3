@@ -8,7 +8,8 @@ import {
   setUnauthorizedHandler
 } from "./services/client";
 import {
-  getProducts, 
+  getProducts,
+  deleteProduct,
   getCart,
   addToCart,
   updateCartItem,
@@ -112,6 +113,10 @@ function App() {
 
     if (page === "orders" || page === "dashboard" || page === "sales-report") {
       loadOrders();
+    }
+
+    if (page === "products" || page === "dashboard") {
+      loadProducts();
     }
 
     const customerPages = ["shop", "cart", "my-orders"];
@@ -324,6 +329,16 @@ function App() {
     }
   }
 
+  // Delete merchant product
+  async function handleDeleteProduct(productId) {
+    try {
+      await deleteProduct(productId);
+      return await loadProducts();
+    } catch (err) {
+      return err.message;
+    }
+  }
+
 // Loads all orders into api
 async function loadOrders() {
   try {
@@ -334,11 +349,12 @@ async function loadOrders() {
   }
 }
 
-// Order confirmation
-async function handleConfirmOrder(selectedOrder) {
+// Confirm (1) or cancel (2) a pending order, then refresh orders and stock
+async function handleSetOrderStatus(order, status) {
   try {
-    await setOrderStatus(selectedOrder._id, 1);
-    return await loadOrders();
+    await setOrderStatus(order._id, status);
+    await Promise.all([loadOrders(), loadProducts()]);
+    return null;
   } catch (err) {
     return err.message;
   }
@@ -453,6 +469,7 @@ async function handlePromoteUser(selectedUser) {
         products={products}
         onAddProduct={handleAddProduct}
         onEditProduct={handleEditProduct}
+        onDeleteProduct={handleDeleteProduct}
         onNavigate={handleNavigate}
       />
     );
@@ -464,7 +481,7 @@ async function handlePromoteUser(selectedUser) {
       <Orders
         orders={orders}
         products={products}
-        onConfirmOrder={handleConfirmOrder}
+        onSetOrderStatus={handleSetOrderStatus}
         onNavigate={handleNavigate}
       />
     );

@@ -1,3 +1,5 @@
+import { formatMoney } from "../utils/format";
+
 function ProductCard({ product, onAddToCart, cart }) {
   const inCart = cart.items.find((item) => item.product._id === product._id)?.quantity ?? 0;
   const canAdd = inCart < product.productQuantity;
@@ -22,7 +24,7 @@ function ProductCard({ product, onAddToCart, cart }) {
         <h3>{product.productName}</h3>
         <p className="product-description">{product.productDescription}</p>
         <p className="product-price">
-          ₱{product.price.toLocaleString("en-PH")} <small>/ {product.unit}</small>
+          {formatMoney(product.price)} <small>/ {product.unit}</small>
         </p>
         <p className="product-stock">{product.productQuantity} {product.unit} available</p>
         <button className="add-button" onClick={() => onAddToCart(product)} disabled={!canAdd}>

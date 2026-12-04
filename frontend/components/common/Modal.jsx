@@ -1,6 +1,6 @@
 import Button from "./Button";
 
-function Modal({ isOpen, title, message, onConfirm, onClose }) {
+function Modal({ isOpen, title, message, onConfirm, onClose, confirmLabel = "Confirm", closeLabel = "Back", confirmVariant = "primary" }) {
   if (!isOpen) {
     return null;
   }
@@ -18,11 +18,11 @@ function Modal({ isOpen, title, message, onConfirm, onClose }) {
 
         <div className="modal-actions">
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {closeLabel}
           </Button>
 
-          <Button onClick={onConfirm}>
-            Confirm
+          <Button variant={confirmVariant} onClick={onConfirm}>
+            {confirmLabel}
           </Button>
         </div>
       </div>

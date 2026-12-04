@@ -1,5 +1,6 @@
 // IMPORTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 const Product = require("../models/Product");
+const Order = require("../models/Order");
 
 // CONSTANTS ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -78,7 +79,6 @@ async function addProduct(req, res) {
  * Returns: 200 with the updated product on success; 404 if not found; 400 if invalid.
  */
 async function updateProduct(req, res) {
-  console.log("PUT body:", req.body);
   try {
     const product = await Product.findByIdAndUpdate(req.params.id, req.body, {
       returnDocument: "after", // return the product after the update
@@ -100,6 +100,9 @@ async function updateProduct(req, res) {
  */
 async function deleteProduct(req, res) {
   try {
+    if (await Order.exists({ productId: req.params.id, orderStatus: 0 })) {
+      return res.status(400).json({ message: "This product has pending orders. Confirm or cancel them first." });
+    }
     const product = await Product.findByIdAndDelete(req.params.id);
     if (!product) return res.status(404).json({ message: "Product not found." });
     res.json({ message: "Product deleted." });

@@ -10,7 +10,7 @@ const { requireAuth, requireCustomer } = require("../middleware/auth");
  *   POST  /             checkout: cart → pending orders
  *   GET   /mine         my orders, newest first
  *   PATCH /:id/cancel   cancel my order (Pending only)
- * Note: protection is added per route, not with router.use, because Jmil's merchant
+ * Note: protection is added per route, not with router.use, because merchant
  *       order routes share the /api/orders path and must not hit requireCustomer.
  */
 const router = express.Router();

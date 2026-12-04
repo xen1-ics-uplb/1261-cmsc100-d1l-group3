@@ -3,12 +3,14 @@ import MerchantLayout from "../../components/layouts/MerchantLayout";
 import DataTable from "../../components/common/DataTables";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
+import Toast from "../../components/common/Toast";
 
 function Users({ users, onPromoteUser, onNavigate }) {
   const [selectedUser, setSelectedUser] = useState(null);
   const [promoteUser, setPromoteUser] = useState(null);
   const [filter, setFilter] = useState("all");
-  const [error, setError] = useState(null);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("success");
   const [submitting, setSubmitting] = useState(false);
 
   const filteredUsers = users.filter((user) => {
@@ -28,30 +30,22 @@ function Users({ users, onPromoteUser, onNavigate }) {
   }
 
   async function handlePromote() {
-    if (!promoteUser || promoteUser.userType !== "customer") {
+    const user = promoteUser;
+    setPromoteUser(null);
+    if (!user || user.userType !== "customer") return;
+
+    setSubmitting(true);
+    const errMessage = await onPromoteUser(user);
+    setSubmitting(false);
+
+    if (errMessage) {
+      setMessageType("error");
+      setMessage(errMessage);
       return;
     }
-
-    setError(null);
-    setSubmitting(true);
-    setPromoteUser(null);
     setSelectedUser(null);
-    try {
-      const errMessage = await onPromoteUser(promoteUser);
-      if (errMessage) {
-        setError(errMessage);
-        return;
-      }
-
-      setSelectedUser((prev) =>
-        prev && prev._id === promoteUser._id
-          ? { ...prev, userType: "merchant"}
-          : null
-      );
-      setPromoteUser(null);
-    } finally {
-      setSubmitting(false);
-    }
+    setMessageType("success");
+    setMessage(`${getFullName(user)} is now a merchant.`);
   }
 
   const columns = [
@@ -117,7 +111,10 @@ function Users({ users, onPromoteUser, onNavigate }) {
 
             <div className="merchant-form-actions">
               {selectedUser.userType === "customer" && (
-                <Button onClick={() => setPromoteUser(selectedUser)}>
+                <Button
+                  onClick={() => setPromoteUser(selectedUser)}
+                  disabled={submitting}
+                >
                   Promote to Merchant
                 </Button>
               )}
@@ -140,9 +137,11 @@ function Users({ users, onPromoteUser, onNavigate }) {
               ? `Promote ${getFullName(promoteUser)} to merchant?`
               : ""
           }
+          confirmLabel="Promote"
           onConfirm={handlePromote}
           onClose={() => setPromoteUser(null)}
         />
+        <Toast message={message} type={messageType} onClose={() => setMessage("")} />
       </div>
     </MerchantLayout>
   );
