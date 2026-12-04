@@ -8,6 +8,7 @@ Section D1L | Group 3
 TBA (features still being implemented)
 
 ## Website Walkthrough
+<img width="1103" height="486" alt="image" src="https://github.com/user-attachments/assets/7e3dffdc-5ce2-43b5-b455-4e0a55c9e90b" />
 
 TBA (frontend pending)
 
