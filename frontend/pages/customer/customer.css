@@ -53,9 +53,9 @@
   padding: 40px 24px;
   text-align: center;
   color: #fff;
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45));
-  background-color: var(--color-primary); 
+  background-color: var(--color-primary);
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .landing-hero h2 {
