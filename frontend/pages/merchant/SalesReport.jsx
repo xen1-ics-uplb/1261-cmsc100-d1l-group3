@@ -1,15 +1,84 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import MerchantLayout from "../../components/layouts/MerchantLayout";
+import { getSalesReport } from "../../services/shop";
 import { formatMoney } from "../../utils/format";
 
-function SalesReport({ products, orders, onNavigate }) {
+// Same shape the backend returns for GET /api/reports/sales
+const EMPTY_REPORT = {
+  totalRevenue: 0,
+  totalQuantity: 0,
+  orderCount: 0,
+  byProduct: [],
+  details: []
+};
+
+// "YYYY-MM-DD" of a date, as a day in the Philippines
+const toYMD = (date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(date);
+
+function formatDate(date) {
+  return new Date(date).toLocaleDateString("en-PH", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "short",
+    day: "2-digit"
+  });
+}
+
+function formatTime(date) {
+  return new Date(date).toLocaleTimeString("en-PH", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
+}
+
+/**
+ * SalesReport
+ * Shows the sales report. The backend (GET /api/reports/sales) decides which orders
+ * count, filters by date and adds everything up; this page sends the date range,
+ * displays what comes back, and groups the order details by week, month or year.
+ */
+function SalesReport({ onNavigate }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [period, setPeriod] = useState("weekly"); // "weekly" | "monthly" | "annual"
-  
-  const toYMD = (d) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(d);
 
+  const [report, setReport] = useState(EMPTY_REPORT);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Ask the backend again whenever the date range changes
+  useEffect(() => {
+    if (startDate && endDate && startDate > endDate) {
+      setError("The start date must be on or before the end date.");
+      setLoading(false);
+      return;
+    }
+
+    let ignore = false; // drops a slow response that arrives after a newer request
+    setLoading(true);
+    setError("");
+
+    getSalesReport(startDate, endDate)
+      .then((data) => {
+        if (!ignore) setReport(data);
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [startDate, endDate]);
+
+  // Quick date ranges, in Philippine days
   function quickRange(kind) {
     const now = new Date();
     const today = toYMD(now);
@@ -21,100 +90,6 @@ function SalesReport({ products, orders, onNavigate }) {
     setStartDate(start);
     setEndDate(today);
   }
-
-  // Get completed orders only
-  const completedOrders = orders.filter(
-    (order) => order.orderStatus === 1
-  );
-
-  // Formatting for readability
-  function formatDate(date) {
-    if (!date) return "N/A";
-
-    return new Date(date).toLocaleDateString("en-PH", {
-      timeZone: "Asia/Manila",
-      year: "numeric",
-      month: "short",
-      day: "2-digit"
-    });
-  }
-
-  function formatTime(date) {
-    if (!date) return "N/A";
-
-    return new Date(date).toLocaleTimeString("en-PH", {
-      timeZone: "Asia/Manila",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: true
-    });
-  }
-
-  // Filter completed orders by date
-  const filteredOrders = completedOrders.filter((order) => {
-    const orderDate = new Date(order.dateOrdered);
-
-    if (isNaN(orderDate.getTime())) return false;
-
-    const phDate = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Manila",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    }).format(orderDate);
-
-    if (startDate && phDate < startDate) return false;
-    if (endDate && phDate > endDate) return false;
-
-    return true;
-  });
-
-  // Calculate total revenue
-  const totalRevenue = filteredOrders.reduce(
-    (total, order) =>
-      total + order.priceAtOrder * order.orderQuantity,
-    0
-  );
-
-  // Find the name of a product
-  function getProductName(productId) {
-    if (!productId) return "Product unavailable";
-
-    // Handle populated product objects
-    if (typeof productId === "object") {
-      return productId.productName || "Product unavailable";
-    }
-
-    // Handle product IDs
-    const product = products.find(
-      (item) => item._id === productId
-    );
-
-    return product ? product.productName : "Product unavailable";
-  }
-
-  // Build sales summary for each product
-  const productSales = [];
-
-  filteredOrders.forEach((order) => {
-    const id = order.productId?._id ?? order.productId ?? "deleted";
-    const existingProduct = productSales.find((item) => item.productId === id);
-    const orderRevenue = order.priceAtOrder * order.orderQuantity;
-
-    if (existingProduct) {
-      existingProduct.quantity += order.orderQuantity;
-      existingProduct.revenue += orderRevenue;
-    } else {
-      productSales.push({
-        productId: id,
-        productName: getProductName(order.productId),
-        quantity: order.orderQuantity,
-        unit: order.productId?.unit ?? "",
-        revenue: orderRevenue
-      });
-    }
-  });
 
   // Which week, month or year an order belongs to
   // key sorts newest-first as text; label is what the table shows.
@@ -145,13 +120,12 @@ function SalesReport({ products, orders, onNavigate }) {
     };
   }
 
-  // Build one summary row per period
+  // Build one summary row per period from the backend's order details
   const periodMap = {};
 
-  filteredOrders.forEach((order) => {
+  report.details.forEach((order) => {
     const { key, label } = periodOf(order.dateOrdered);
-    const revenue = order.priceAtOrder * order.orderQuantity;
-    const name = getProductName(order.productId);
+    const name = order.productName ?? "Product unavailable";
 
     if (!periodMap[key]) {
       periodMap[key] = { key, label, transactions: 0, revenue: 0, byProduct: {} };
@@ -159,8 +133,8 @@ function SalesReport({ products, orders, onNavigate }) {
 
     const row = periodMap[key];
     row.transactions += 1;
-    row.revenue += revenue;
-    row.byProduct[name] = (row.byProduct[name] || 0) + revenue;
+    row.revenue += order.total;
+    row.byProduct[name] = (row.byProduct[name] || 0) + order.total;
   });
 
   const periodSales = Object.values(periodMap)
@@ -193,9 +167,7 @@ function SalesReport({ products, orders, onNavigate }) {
               id="startDate"
               type="date"
               value={startDate}
-              onChange={(event) =>
-                setStartDate(event.target.value)
-              }
+              onChange={(event) => setStartDate(event.target.value)}
             />
           </div>
 
@@ -205,9 +177,7 @@ function SalesReport({ products, orders, onNavigate }) {
               id="endDate"
               type="date"
               value={endDate}
-              onChange={(event) =>
-                setEndDate(event.target.value)
-              }
+              onChange={(event) => setEndDate(event.target.value)}
             />
           </div>
 
@@ -225,16 +195,24 @@ function SalesReport({ products, orders, onNavigate }) {
           <button type="button" onClick={() => quickRange("year")}>This year</button>
         </div>
 
+        {error && <p role="alert">{error}</p>}
+        {loading && !error && <p>Loading report…</p>}
+
         {/* Sales statistics */}
         <div className="dashboard-stats">
           <div className="dashboard-stat-card">
             <h3>Completed Orders</h3>
-            <p>{filteredOrders.length}</p>
+            <p>{report.orderCount}</p>
+          </div>
+
+          <div className="dashboard-stat-card">
+            <h3>Total Quantity Sold</h3>
+            <p>{report.totalQuantity}</p>
           </div>
 
           <div className="dashboard-stat-card">
             <h3>Total Revenue</h3>
-            <p>{formatMoney(totalRevenue)}</p>
+            <p>{formatMoney(report.totalRevenue)}</p>
           </div>
         </div>
 
@@ -288,7 +266,7 @@ function SalesReport({ products, orders, onNavigate }) {
         <div className="dashboard-section">
           <h2>Sales by Product</h2>
 
-          {productSales.length === 0 ? (
+          {report.byProduct.length === 0 ? (
             <p>No completed sales found for this date range.</p>
           ) : (
             <div className="dashboard-table-wrapper">
@@ -302,11 +280,14 @@ function SalesReport({ products, orders, onNavigate }) {
                 </thead>
 
                 <tbody>
-                  {productSales.map((product) => (
-                    <tr key={product.productId}>
-                      <td>{product.productName}</td>
-                      <td>{product.quantity} {product.unit}</td>
-                      <td>{formatMoney(product.revenue)}</td>
+                  {report.byProduct.map((row) => (
+                    <tr key={row.productId}>
+                      <td>{row.productName ?? "Product unavailable"}</td>
+                      <td>
+                        {row.unitsSold}
+                        {row.unit ? ` ${row.unit}` : ""}
+                      </td>
+                      <td>{formatMoney(row.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -319,7 +300,7 @@ function SalesReport({ products, orders, onNavigate }) {
         <div className="dashboard-section">
           <h2>Completed Order Details</h2>
 
-          {filteredOrders.length === 0 ? (
+          {report.details.length === 0 ? (
             <p>No completed orders to display.</p>
           ) : (
             <div className="dashboard-table-wrapper">
@@ -337,19 +318,18 @@ function SalesReport({ products, orders, onNavigate }) {
                 </thead>
 
                 <tbody>
-                  {filteredOrders.map((order) => (
+                  {report.details.map((order) => (
                     <tr key={order._id}>
                       <td>{formatDate(order.dateOrdered)}</td>
                       <td>{formatTime(order.dateOrdered)}</td>
-                      <td>{getProductName(order.productId)}</td>
+                      <td>{order.productName ?? "Product unavailable"}</td>
                       <td>{order.email}</td>
-                      <td>{order.orderQuantity}</td>
-                      <td>{formatMoney(order.priceAtOrder)}</td>
                       <td>
-                        {formatMoney(
-                          order.priceAtOrder * order.orderQuantity
-                        )}
+                        {order.orderQuantity}
+                        {order.unit ? ` ${order.unit}` : ""}
                       </td>
+                      <td>{formatMoney(order.priceAtOrder)}</td>
+                      <td>{formatMoney(order.total)}</td>
                     </tr>
                   ))}
                 </tbody>

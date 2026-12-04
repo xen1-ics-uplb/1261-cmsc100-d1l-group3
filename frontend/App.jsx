@@ -79,6 +79,7 @@ function App() {
         } else {
           loadUsers();
           loadOrders();
+          loadProducts();
           setCurrentPage("dashboard");
         }
       })
@@ -111,7 +112,7 @@ function App() {
       loadUsers();
     }
 
-    if (page === "orders" || page === "dashboard" || page === "sales-report") {
+    if (page === "orders" || page === "dashboard") {
       loadOrders();
     }
 
@@ -177,7 +178,8 @@ function App() {
       setCart(EMPTY_CART);
       await Promise.all([
         loadUsers(),
-        loadOrders()
+        loadOrders(),
+        loadProducts() // the customer Shop may have left a filtered list behind
       ]);
 
       setCurrentPage("dashboard");
@@ -513,11 +515,7 @@ async function handlePromoteUser(selectedUser) {
   // Merchant Sales Report
   if (currentPage === "sales-report") {
     return (
-      <SalesReport
-        products={products}
-        orders={orders}
-        onNavigate={handleNavigate}
-      />
+      <SalesReport onNavigate={handleNavigate} />
     );
   }
 
